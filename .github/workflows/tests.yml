@@ -1,0 +1,74 @@
+# Everything that can be checked without a trainer. Bluetooth is a stand-in in
+# all tests, so no system needs any.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push makes the run for the one before pointless.
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.11" # the oldest one that is supported
+          - os: windows-latest
+            python: "3.14" # what uv picks for a new user
+          - os: macos-latest
+            python: "3.12"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: |
+          uv sync --locked --extra dev
+          npm --prefix web ci
+
+      # Each of these runs whatever became of the others, to see all at once.
+      - if: ${{ !cancelled() }}
+        run: uv run ruff check
+      - if: ${{ !cancelled() }}
+        run: uv run ruff format --check
+      - name: Python tests
+        if: ${{ !cancelled() }}
+        run: uv run pytest -ra
+      - if: ${{ !cancelled() }}
+        run: npm --prefix web run typecheck
+
+      # The sounds are rendered by an installed Chrome, and those tests skip
+      # themselves without one. What they hear doesn't depend on the system, so one
+      # is enough: here they must not be skipped unnoticed.
+      - name: Chrome for the sound tests
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: /usr/bin/google-chrome --version
+      - name: Web tests
+        if: ${{ !cancelled() }}
+        run: npm --prefix web test -- --testTimeout=30000
+      - name: Web build
+        if: ${{ !cancelled() }}
+        run: npm --prefix web run build

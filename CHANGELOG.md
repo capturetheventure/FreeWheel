@@ -1,0 +1,24 @@
+# Changelog
+
+What a rider would notice, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## 0.1.0 - 2026-12-28
+
+The first release:
+
+- Rides in a 3D world in the browser, with the trainer following the road. Ten routes, and
+  your own GPX files, with the usual mistakes of recorders and planners taken out.
+- Four landscapes (countryside, high mountains, outback, coast), at three times of day.
+- Trainers are treated by what they say they can do: without gradients or ERG the rest still
+  works, and the app says what is missing. No device is ever chosen for you.
+- Structured workouts in ERG: six included, and your own `.zwo` files.
+- 24 virtual gears, with keys or a Zwift remote through BikeControl.
+- Rides saved as FIT files, which survive a crash, with pictures and a download.
+- Riders with their own weight, FTP, kit and settings; auto-pause; trainer difficulty.
+- Sound, and a camera that can be turned.
+- An app for Linux: one file to download and open. Nobody has ridden with it yet.
+- The world fills the start screen, and routes are chosen by pictures of their land. While riding
+  only the figures stay; after the ride you see yourself at the finish. All of it works with a
+  mouse, touch, keys or a handlebar remote.
+- One command to start it, and a simulated rider to try it without a trainer.

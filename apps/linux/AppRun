@@ -1,0 +1,6 @@
+#!/bin/sh
+# What the AppImage starts. No LD_LIBRARY_PATH and no other setting for Python: the
+# browser that FreeWheel opens would get them as well. `-I` keeps the user's own
+# Python packages and settings out.
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/python/bin/freewheel" -I -X utf8 -m bridge.app "$@"

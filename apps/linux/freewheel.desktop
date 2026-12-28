@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FreeWheel
+GenericName=Indoor cycling
+Comment=Ride a smart trainer through a 3D world
+Exec=freewheel
+Icon=freewheel
+Categories=Sports;Game;
+Keywords=cycling;trainer;bike;
+Terminal=false
+StartupNotify=false

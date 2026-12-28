@@ -1,0 +1,71 @@
+# Builds the Linux app, tries it out as a stranger would, and keeps the file here as an
+# artifact. It publishes nothing: that is done by hand (docs/INSTALL.md, apps/README.md).
+name: Linux app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-app:
+    name: Build and try
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.11.9"
+          python-version: "3.12"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22.21.1"
+
+      - name: A tag is named like the version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(uv version --short)"
+      - name: The page
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+      - name: The app
+        run: apps/linux/build.sh
+
+      - name: Install what the tests need
+        run: |
+          uv sync --locked --extra dev
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb imagemagick xdg-utils dbus-daemon
+      - name: Python tests
+        run: uv run pytest -q
+      - name: Try the app
+        if: ${{ !cancelled() }}
+        run: uv run pytest -v -rA apps/linux/tests
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: FreeWheel-linux
+          path: build/linux-app/out/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: about-the-build
+          path: |
+            build/linux-app/screenshots/
+            build/linux-app/licences.txt
+            build/linux-app/FreeWheel.AppDir/THIRD_PARTY_NOTICES.txt

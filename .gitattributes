@@ -1,0 +1,3 @@
+# The same bytes on every system. Without this, Git on Windows would check out
+# CRLF, which the formatter and some tests take for changes.
+* text=auto eol=lf

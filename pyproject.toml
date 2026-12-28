@@ -1,0 +1,83 @@
+# Single pyproject.toml at the repo root rather than per-package.
+# Rationale: at this stage all Python packages (sensors, physics, routes, workouts,
+# recording, bridge) are co-versioned and co-released. If/when one needs an independent release
+# cadence, split it out into its own pyproject — but premature splitting just
+# multiplies the number of lockfiles and CI matrices.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "freewheel"
+version = "0.1.0"
+description = "Indoor cycling in the browser: a Bluetooth smart trainer, a 3D world, rides saved as FIT files."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sebastian (capturetheventure)" }]
+keywords = ["cycling", "indoor-cycling", "smart-trainer", "bluetooth-le", "ftms", "fit-file"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Games/Entertainment :: Simulation",
+]
+
+dependencies = [
+    "bleak>=2.0",           # cross-platform BLE client
+    "click>=8.1",           # CLI framework for the sensors tool
+    "websockets>=15",       # WebSocket server for the bridge
+    "pydantic>=2.6",        # message validation (single source of truth with docs/MESSAGE_PROTOCOL.md)
+    "structlog>=24",        # structured logging — JSON in prod, pretty in dev
+]
+
+[project.urls]
+Repository = "https://github.com/capturetheventure/FreeWheel"
+Issues = "https://github.com/capturetheventure/FreeWheel/issues"
+Changelog = "https://github.com/capturetheventure/FreeWheel/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.5",
+    "pre-commit>=3.7",
+    "fitdecode>=0.10",      # independent parser that checks the FIT files we write
+]
+
+[project.scripts]
+# The bridge with the built web client on the same port, and the bridge alone.
+freewheel = "bridge.page:main"
+freewheel-bridge = "bridge.server:main"
+sensors = "sensors.cli:cli"
+
+# Tell hatch which directories are packages. Without this it tries to infer
+# a single package matching the project name and fails on a multi-package repo.
+[tool.hatch.build.targets.wheel]
+packages = ["sensors", "physics", "bridge", "routes", "workouts", "recording"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["real_rate: broadcast telemetry at the real 20 Hz instead of faster"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# Conservative starter set — extend as the codebase grows.
+# E/W = pycodestyle, F = pyflakes, I = isort, UP = pyupgrade,
+# B = bugbear, ASYNC = async-specific lints (we have a lot of async code),
+# RUF = ruff-specific.
+select = ["E", "W", "F", "I", "UP", "B", "ASYNC", "RUF"]
+ignore = [
+    "E501",  # line length is enforced by the formatter, not the linter
+]
+
+[tool.ruff.format]
+quote-style = "double"

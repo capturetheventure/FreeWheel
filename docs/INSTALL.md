@@ -1,0 +1,218 @@
+# Installing FreeWheel
+
+There are three ways:
+
+- [The Linux app](#the-linux-app): the easiest one on Linux. One file, no terminal.
+- [From the repository](#from-the-repository): on every system. Everything runs on your
+  computer.
+- [From a link](#from-a-link): somebody hosts the page, and you only start a small program.
+
+If you just want to see it, `uv run freewheel --simulate` (or `?mock=1` after the address
+of a hosted page) needs no trainer.
+
+## The Linux app
+
+One file with everything in it, for PCs with an Intel or AMD processor (x86-64). You need
+nothing else but a browser, Firefox or Chrome for example, and Bluetooth.
+
+> **Nobody has ridden with it yet.** It is tested automatically on Ubuntu 22.04, 24.04 and
+> 26.04, Debian 12 and Fedora 44, with a simulated trainer and a stand-in for Linux's
+> Bluetooth, shutdown and logout. Only on Ubuntu 24.04 did the file open itself as it does
+> with a double click; the other systems were tried without FUSE (see the end of this
+> section). On 24.04 the page also opened in Chrome and Firefox and drew the 3D world with
+> WebGL 2, but slowly and without a graphics card: how it runs on a real one, or with
+> WebGPU, isn't known. No person has tried the steps below on a real desktop. If one of
+> them doesn't work, please
+> [say so](https://github.com/capturetheventure/FreeWheel/issues/new/choose).
+
+### Get it and open it
+
+1. **Download** the file that ends in `.AppImage` from the
+   [releases](https://github.com/capturetheventure/FreeWheel/releases). Put it where you
+   will find it again, for example in your home folder. It doesn't add itself to the
+   applications menu.
+2. **Allow it to run**, once. Linux doesn't run downloaded files without being told:
+   - **GNOME** (Ubuntu, Fedora): right-click the file, **Properties**, and turn on
+     **Executable as Program**. On Ubuntu 22.04 it is under **Permissions**: *Allow
+     executing file as program*.
+   - **KDE**: right-click the file, **Properties**, **Permissions**, and tick the box that
+     makes it executable (*Allow executing file as program*).
+3. **Open it** with a double click. After a moment your browser shows the start screen. Go on
+   with [pairing your devices](FIRST_RIDE.md#2-pair-the-devices).
+
+To see whether the download is complete, compare it with the `.sha256` file beside it:
+`sha256sum -c FreeWheel-*.sha256`, in the folder with both.
+
+### Quit it
+
+Press **Quit FreeWheel** at the top of the start screen, or **Save ride and quit FreeWheel**
+when you finish a ride. The trainer is set flat and let go of.
+
+**Closing the tab doesn't quit it**, so a ride goes on if that happens by accident. Open
+the file again, and the page is back. If you forget about it, it quits by itself after half
+an hour without a page, a ride or a press on a [remote](BIKECONTROL.md). Logging out and shutting down end it
+properly too, and save a ride.
+
+### Update and remove it
+
+Quit it, download the new file and delete the old one. Allow the new one to run, as above.
+
+To remove it, delete the file. These stay until you delete them:
+
+| | |
+| --- | --- |
+| `~/FreeWheel` | Your rides, routes, workouts and riders |
+| `~/.config/freewheel` | Which devices you have chosen |
+| `~/.local/state/freewheel` | The log |
+
+Folders whose names start with a dot are hidden; `Ctrl+H` shows them.
+
+### If it doesn't start, or finds nothing
+
+| | |
+| --- | --- |
+| Nothing happens, or a text editor or an archive program opens | It isn't allowed to run yet: step 2 above |
+| Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.0-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
+| It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
+| *FreeWheel needs port 8765* | Another program uses it. Close that, or restart the computer |
+| The page says something about Bluetooth | It says what to do, and notices by itself when it is done. FreeWheel needs BlueZ 5.55 or newer, which all the systems above have |
+
+For a report, attach the log: `~/.local/state/freewheel/freewheel.log`. The page shows
+where it is, under **Devices**. It can contain the names and addresses of Bluetooth devices
+near you, the names of your routes and paths on your computer, so read it first.
+
+## From the repository
+
+You need [uv](https://docs.astral.sh/uv/), [Node](https://nodejs.org) 22.12 or newer, and
+git. uv fetches Python by itself.
+
+```bash
+git clone https://github.com/capturetheventure/FreeWheel.git
+cd FreeWheel
+npm --prefix web install
+```
+
+### Start it
+
+```bash
+uv run freewheel
+```
+
+It prints the address to open, <http://127.0.0.1:8765/>. The first start takes longer: it
+fetches the Python packages and builds the page. `Ctrl+C` stops it and lets go of the
+trainer.
+
+Useful options (`uv run freewheel --help` has all of them):
+
+| Option | |
+| --- | --- |
+| `--open` | Open the page in the browser |
+| `--simulate` | A simulated rider instead of Bluetooth |
+| `--no-route` | A free ride in which you set the gradient |
+| `--route my-ride.gpx` | Start with this GPX file |
+| `--rides-dir`, `--routes-dir`, `--workouts-dir`, `--profiles-file` | Other places than `~/FreeWheel` for your files |
+| `--no-keep-awake` | Let the computer fall asleep during a ride |
+| `-v` | Log every reading and every button |
+
+During a ride FreeWheel keeps the computer and its screen awake. That has been tried on
+macOS. The way for Windows is written but untried, and on Linux it goes through
+`systemd-inhibit`, where the desktop may still turn off the screen.
+
+On Linux, a FreeWheel that was started on a desktop ends when you log out of it, also from a
+terminal or in tmux there. Started over SSH, it stays.
+
+### Update it
+
+```bash
+git pull
+npm --prefix web install
+```
+
+Your rides, routes, workouts and riders are in `~/FreeWheel`, outside the repository, and
+stay as they are.
+
+### What your system may ask
+
+- **macOS** asks whether the terminal may use **Bluetooth**: allow it. If you missed the
+  question: *System Settings → Privacy & Security → Bluetooth*. It may also ask about
+  devices in the **local network**, which is only for shifting with a
+  [Zwift remote](BIKECONTROL.md).
+- **Windows** may ask whether *Python* may use the **network**. That too is only for the
+  remote.
+- **Linux** needs BlueZ 5.55 or newer and a running `bluetoothd`.
+
+## From a link
+
+Somebody sent you a link to a FreeWheel page. The page in the browser draws the ride. A
+small program on your computer, the **bridge**, talks to your trainer. Your rides stay on
+your computer. (To host a page yourself, see
+[web/README.md](../web/README.md#the-page-on-a-website).)
+
+**You need**
+
+- a Mac, or a PC with Windows 10 or newer, with Bluetooth, near the trainer;
+- **Chrome, Edge or Firefox**. Safari can't do it, and neither can a phone or tablet;
+- a smart trainer with Bluetooth (FTMS, which nearly all newer ones have). A heart
+  rate strap is optional.
+
+> This way hasn't been tried on Windows yet. If a step doesn't work, please
+> [report it](https://github.com/capturetheventure/FreeWheel/issues/new/choose) with what
+> the window says.
+
+To look around without a trainer, add `?mock=1` to the link. That needs nothing
+installed.
+
+### 1. Install, once
+
+The bridge is started by a free tool named [uv](https://docs.astral.sh/uv/). You
+don't need Python or anything else.
+
+**Mac:** open **Terminal** (press `Cmd+Space`, type *Terminal*, press Enter), paste this
+and press Enter:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**Windows:** open **PowerShell** (press the Windows key, type *PowerShell*, press Enter),
+paste this and press Enter:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Then **close that window and open a new one**, or the next command isn't found.
+
+### 2. Start the bridge, for each ride
+
+Open the link you were sent. The page shows the command with the right address in it.
+Copy it from there. It looks like this:
+
+```
+uvx --from https://github.com/capturetheventure/FreeWheel/archive/refs/heads/main.zip freewheel-bridge --allow-origin https://ADDRESS-OF-THE-PAGE
+```
+
+- The first time takes a minute, for the download. When the window shows
+  `bridge_listening`, it runs. **Leave the window open** while you ride.
+- Your system may ask [a question or two](#what-your-system-may-ask).
+- The **browser** may ask whether the page may reach **apps or devices** on this computer:
+  allow it. That is how the page reaches the bridge.
+
+The page connects by itself and shows the start screen. Go on with
+[the first ride](FIRST_RIDE.md#1-before-you-start).
+
+To get a newer version later, put `--refresh` after `uvx`, once.
+
+## If something doesn't work
+
+| | |
+| --- | --- |
+| `uv` or `uvx` isn't found | Open a new window after installing it |
+| *The web client isn't there yet* | The message says what is missing: Node, or `npm --prefix web install` |
+| Building the page fails after an update | `npm --prefix web install`, then start again |
+| `port 8765 is already in use` | A bridge is still running in another window. Stop that one with `Ctrl+C` |
+| A hosted page keeps saying **Start the bridge** although it runs | Look into the bridge's window. If it says `origin_refused`, the address after `--allow-origin` isn't the one of the page: copy the command from the page again. If it says nothing, the browser is in the way: click the icon to the left of the address and allow the page to reach apps, devices or the local network |
+| The picture stutters | Press `V` and set **Graphics** to **Low** |
+| *The 3D view has stopped* | The browser's graphics gave up, and the page can't draw any more. **Try again** loads it anew. If it keeps happening, set **Graphics** to **Low** in the settings (`V`), update the graphics driver or try another browser |
+
+Trouble with the trainer or the sensors: [the first ride](FIRST_RIDE.md#if-something-goes-wrong).

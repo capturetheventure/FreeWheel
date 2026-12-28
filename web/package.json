@@ -1,0 +1,38 @@
+{
+  "name": "freewheel-web",
+  "version": "0.1.0",
+  "description": "FreeWheel's 3D client in the browser",
+  "license": "MIT",
+  "author": { "name": "Sebastian (capturetheventure)" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/capturetheventure/FreeWheel.git",
+    "directory": "web"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "pictures": "node scripts/route-pictures.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^6.0.1",
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

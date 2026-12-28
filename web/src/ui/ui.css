@@ -1,0 +1,3105 @@
+/*
+ * Read from a bike, one to two metres away, over a bright moving scene. So:
+ * solid plates, during the ride just see-through enough to belong to the
+ * picture (no blur, it would cost a GPU pass every frame), large type, one yellow, the one road markings are painted in.
+ *
+ * Yellow means "you" or "do this": the rider on the course, the main button,
+ * the paused band. Sizes are in rem, and the root size grows with the window.
+ */
+:root {
+  --asphalt: #17191a;
+  /* Over pure white this still leaves the grey labels 6:1 and the figures 10:1. */
+  --plate: rgb(23 25 26 / 0.86);
+  --raised: #26292b;
+  --pressed: #34383a;
+  --hairline: rgb(243 244 239 / 0.14);
+  --control-line: rgb(243 244 239 / 0.34);
+  --chalk: #f3f4ef;
+  --chalk-2: #bcc1bd;
+  --yellow: #ffcf26;
+  --yellow-pressed: #e8b900;
+  --red: #ff7d69;
+  --radius: 0.375rem;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  font-size: clamp(16px, calc(0.6vw + 0.5vh + 4px), 30px);
+}
+
+.ui {
+  font-family: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--chalk);
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.ui) h1,
+:where(.ui) h2,
+:where(.ui) h3,
+:where(.ui) p,
+:where(.ui) dl,
+:where(.ui) dd,
+:where(.ui) ul,
+:where(.ui) figure {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.ui) ul {
+  list-style: none;
+}
+
+:where(.ui) h1 {
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+:where(.ui) h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+:where(.ui) h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+:where(.ui) dt,
+.unit,
+.note,
+.lead,
+.field-name {
+  color: var(--chalk-2);
+}
+
+:where(.ui) dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.lead {
+  max-width: 34em;
+  text-wrap: pretty;
+}
+
+.lead a {
+  color: inherit;
+}
+
+.note {
+  font-size: 1rem;
+  text-wrap: pretty;
+}
+
+.unit {
+  font-size: max(0.55em, 1rem);
+  font-weight: 500;
+}
+
+.spoken {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: square;
+}
+
+.ui :focus-visible,
+[data-steering] .ui button:focus {
+  outline: 3px solid var(--chalk);
+  outline-offset: 3px;
+}
+
+/* --- Controls --------------------------------------------------------------- */
+
+.button,
+.step,
+.role {
+  font: inherit;
+  color: var(--chalk);
+  background: var(--raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 120ms var(--ease);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0 1.125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.button-big {
+  min-height: 4.5rem;
+  padding: 0 1.75rem;
+  font-size: 1.5rem;
+}
+
+.button-primary {
+  color: var(--asphalt);
+  background: var(--yellow);
+  border-color: transparent;
+}
+
+.button-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--chalk-2);
+}
+
+.button-danger {
+  color: var(--red);
+  border-color: currentColor;
+}
+
+.button:active,
+.step:active,
+.role:active {
+  background: var(--pressed);
+}
+
+.button-primary:active {
+  background: var(--yellow-pressed);
+}
+
+@media (hover: hover) {
+  .button:hover,
+  .step:hover,
+  .role:hover {
+    background: var(--pressed);
+  }
+
+  .button-primary:hover {
+    background: var(--yellow-pressed);
+  }
+}
+
+.button:disabled,
+.step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/*
+ * Hints for a keyboard: once a key has been pressed, and never on a touch screen. On
+ * the button's corner, so that nothing moves when they appear.
+ */
+kbd {
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--control-line);
+  border-radius: 0.25rem;
+  background: var(--asphalt);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+.button {
+  position: relative;
+}
+
+.button kbd {
+  display: none;
+  position: absolute;
+  top: -0.5rem;
+  right: -0.25rem;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-keys] .button kbd {
+    display: block;
+  }
+}
+
+.stepper {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--asphalt);
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.25rem;
+  min-height: 3.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 1px);
+}
+
+.stepper-value {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  align-self: center;
+  gap: 0.25rem;
+  min-width: 5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper input {
+  width: 3.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+.stepper:has(input:invalid) {
+  border-color: var(--red);
+}
+
+.stepper:has(input:focus-visible) {
+  outline: 3px solid var(--chalk);
+  outline-offset: 3px;
+}
+
+.ui .stepper input:focus-visible {
+  outline: none;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.text-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--asphalt);
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+.message {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.message-bad {
+  border: 1px solid var(--red);
+}
+
+/* --- The course from the side ------------------------------------------------ */
+
+.profile {
+  position: relative;
+}
+
+.profile svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--asphalt);
+}
+
+.profile .profile-ridden {
+  fill: #54595b;
+}
+
+.profile-rider {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--yellow);
+}
+
+.profile-rider::before {
+  content: '';
+  position: absolute;
+  top: -0.4375rem;
+  left: 50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-left: -0.4375rem;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+
+/* --- Before the ride: the world, and what there is to choose along its edges --- */
+
+/*
+ * The world can be as bright as a beach at noon, so everything that is read
+ * stands on a plate. The middle is the rider's.
+ */
+.start {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
+  pointer-events: none; /* the world can be dragged */
+}
+
+.start :is(.plate, .button, .message, .card) {
+  pointer-events: auto;
+}
+
+.top,
+.corner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.corner {
+  justify-content: flex-end;
+}
+
+.ui .brand {
+  display: flex;
+  align-items: baseline;
+  align-content: center;
+  flex-wrap: wrap;
+  min-height: 3.25rem;
+  padding-block: 0;
+}
+
+.corner .button {
+  background: var(--plate);
+}
+
+.who .kit-picture {
+  width: 1.875rem;
+  height: 1.9375rem;
+  margin-left: -0.375rem;
+}
+
+.who-name {
+  overflow: hidden;
+  max-width: 12rem;
+  text-overflow: ellipsis;
+}
+
+.start-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.messages {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+}
+
+.messages:empty {
+  display: none;
+}
+
+.messages .message {
+  background: var(--asphalt);
+}
+
+.leftover {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.leftover p {
+  flex: 1 0 100%;
+}
+
+.course {
+  gap: 0.625rem;
+  max-width: 100%;
+  padding: 1rem 1.25rem;
+}
+
+.course.is-choice {
+  cursor: pointer;
+}
+
+.course-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.course-head .button {
+  flex: none;
+  margin-right: -0.5rem;
+}
+
+@media (hover: hover) {
+  .course.is-choice:hover .button {
+    background: var(--pressed);
+    color: var(--chalk);
+  }
+}
+
+.course .profile {
+  height: 3rem;
+  margin-top: 0.25rem;
+}
+
+.course .profile svg {
+  fill: #6b7274;
+}
+
+.course .profile .profile-ridden {
+  fill: #8d9496;
+}
+
+.start-row {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.tile {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
+  gap: 0;
+  min-width: 0;
+  min-height: 6rem;
+  padding: 0.625rem 1.25rem;
+  background: var(--plate);
+  text-align: left;
+}
+
+.tile-name,
+.tile-detail {
+  color: var(--chalk-2);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.tile-value,
+.tile-detail {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.tile-value {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.tile-detail[data-tone='bad'] {
+  color: var(--red);
+}
+
+.tile .workout-profile {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 0.5rem;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.go {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.go .button {
+  min-width: 15rem;
+  height: 100%;
+}
+
+.go .button:not(.button-primary) {
+  min-width: 0;
+  background: var(--plate);
+}
+
+/* In place of all that while there is nothing to choose from. */
+.no-bridge {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.card {
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.875rem;
+  justify-items: start;
+  width: min(38rem, 100%);
+  max-height: 100%;
+  margin-block: auto;
+  padding: 1.75rem;
+  overflow-y: auto;
+  border-radius: calc(var(--radius) * 2);
+  background: var(--asphalt);
+}
+
+/* --- After the ride: the finish, and below it the rest --------------------------- */
+
+.after {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pressed) var(--asphalt);
+}
+
+/* What comes next looks in from below, so that nobody has to guess that there is more. */
+.after-first {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: calc(100dvh - 4.5rem);
+  padding: calc(0.75rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right)) 0.75rem
+    calc(0.75rem + env(safe-area-inset-left));
+}
+
+.after-first > * {
+  position: relative;
+}
+
+.after-first > .finish-picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Without the line of figures at its foot: here they are on the plate. */
+.finish-picture img {
+  display: block;
+  width: 100%;
+  height: 109.5%;
+  object-fit: cover;
+}
+
+.after-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.after-main {
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1rem 1.25rem 1.125rem;
+}
+
+.after-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+}
+
+.after-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.25rem;
+}
+
+.after-figures dd {
+  font-size: 3.5rem;
+  font-weight: 600;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.after-figures .unit {
+  font-size: 1.5rem;
+}
+
+.after-row .go {
+  align-self: end;
+}
+
+.after-row .go .button {
+  height: auto;
+  min-height: 6rem;
+}
+
+.after-rest {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  min-height: 4.5rem;
+  padding: 1.25rem calc(2rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom))
+    calc(2rem + env(safe-area-inset-left));
+  background: var(--asphalt);
+}
+
+.all-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.all-figures dt {
+  font-size: 1rem;
+}
+
+.all-figures dd {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.for-reports {
+  overflow-wrap: anywhere;
+}
+
+.wordmark {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.facts {
+  display: flex;
+  gap: 2rem;
+}
+
+.facts dt {
+  font-size: 1rem;
+}
+
+.facts dd {
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.command {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--raised);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.fields .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fields .stepper-value {
+  min-width: 0;
+}
+
+.fields .stepper input {
+  flex: 0 1 3.25rem;
+  min-width: 0;
+}
+
+.fields .step {
+  width: 3rem;
+}
+
+/* The rider's kits, each a small picture. */
+.kit-choice {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.fields .kit-choice {
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+}
+
+.fields .kit-choice h2 {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--chalk-2);
+}
+
+.kit-name {
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.kits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* Dark and light kits both have to stand out from what is behind them. */
+.kits .button {
+  padding: 0.25rem;
+  background: #7b8183;
+  border: 3px solid transparent;
+}
+
+.kits .is-on {
+  border-color: var(--chalk);
+  box-shadow: inset 0 0 0 2px var(--asphalt);
+}
+
+.kit-picture {
+  display: block;
+  width: 3.125rem;
+  height: 3.25rem;
+}
+
+.naming {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.naming .text-input {
+  flex: 1 1 12rem;
+}
+
+.outcome {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.path {
+  color: var(--chalk-2);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.saved {
+  justify-items: start;
+}
+
+.saved .button {
+  margin-top: 0.375rem;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 45%), 1fr));
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.pictures a,
+.pictures img,
+.picture-empty {
+  display: block;
+  width: 100%;
+}
+
+.pictures img,
+.picture-empty {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: bottom;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.rides {
+  display: grid;
+}
+
+.past-ride {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.past-ride h2 {
+  overflow-wrap: anywhere;
+}
+
+.past-figures {
+  display: flex;
+  gap: 1.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.past-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+/* --- Routes -------------------------------------------------------------------- */
+
+.gallery {
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+}
+
+.gallery[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery h1 {
+  flex: none;
+}
+
+.gallery-actions,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filters {
+  gap: 0.5rem 1.25rem;
+}
+
+.filters .switch .button {
+  min-width: 0;
+}
+
+.gallery-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1rem 1.5rem 2rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pressed) transparent;
+}
+
+.gallery-body > * {
+  flex: none;
+}
+
+.routes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.gallery .routes {
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.route {
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  overflow: hidden;
+  padding: 1rem;
+  border: 0;
+  border-radius: calc(var(--radius) * 2);
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Its height over the land it goes through: the profile stands in front of the picture. */
+.route-picture {
+  position: relative;
+  display: block;
+  /* Also of a picture that is missing. */
+  aspect-ratio: 16 / 9;
+  margin: -1rem -1rem 0;
+  background: var(--pressed);
+}
+
+.route-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.route-picture .profile {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 28%;
+}
+
+.route-picture .profile svg {
+  fill: var(--raised);
+}
+
+.route:active,
+.route:active .profile svg {
+  background: var(--pressed);
+}
+
+@media (hover: hover) {
+  .route:hover:enabled {
+    background: var(--pressed);
+  }
+
+  .route:hover:enabled .profile svg {
+    fill: var(--pressed);
+  }
+}
+
+.route:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.route[aria-current='true'] {
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+
+.ui .route:is(:focus-visible, [data-steering] :focus) {
+  outline-offset: 5px;
+}
+
+.route-name {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.route[aria-current='true'] .route-name::after {
+  content: 'Chosen';
+  float: right;
+  color: var(--yellow);
+  font-size: 1rem;
+  line-height: 1.65rem;
+}
+
+.route-about {
+  color: var(--chalk-2);
+  overflow-wrap: anywhere;
+}
+
+.route-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.route-foot,
+.route-remove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.route-remove {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.route-foot p {
+  flex: 1 0 100%;
+  color: var(--chalk-2);
+}
+
+.landscapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.landscapes .is-on,
+.landscapes .is-on:hover {
+  color: var(--asphalt);
+  background: var(--chalk);
+}
+
+@media (max-width: 500px) {
+  .gallery-body,
+  .gallery .sheet-head {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .ui .gallery h1 {
+    font-size: 1.75rem;
+  }
+
+  .filters {
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .filters .switch .button {
+    min-height: 2.75rem;
+    padding-inline: 0.5625rem;
+    font-size: 1rem;
+  }
+}
+
+.nothing {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+/* --- Riders -------------------------------------------------------------------- */
+
+/* The kit beside the name and the figures. */
+.rider-card {
+  display: grid;
+  grid-template: 'kit name' auto 'kit figures' auto / auto 1fr;
+  align-items: center;
+  gap: 0.125rem 1rem;
+}
+
+.rider-card .kit-picture {
+  flex: none;
+  grid-area: kit;
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  background: #7b8183;
+}
+
+.rider-card .rider-figures {
+  color: var(--chalk-2);
+}
+
+.rider-figures span {
+  white-space: nowrap;
+}
+
+.rider-form {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* The question on a line of its own, so that both answers fit on the next. */
+.rider-remove p {
+  flex-basis: 100%;
+}
+
+.rider-form-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.whose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.whose .button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.whose .is-on,
+.whose .is-on:hover {
+  color: var(--asphalt);
+  background: var(--chalk);
+}
+
+/* --- Workouts ------------------------------------------------------------------ */
+
+/*
+ * Cool is easy and warm is hard. None of them is the yellow of the rider. Never the
+ * only sign: the height of a block says the same.
+ */
+.ui {
+  --zone-0: #7f8a8e;
+  --zone-1: #5b9bd8;
+  --zone-2: #55b98a;
+  --zone-3: #f0934a;
+  --zone-4: #ec6552;
+  --zone-5: #b57be0;
+}
+
+.zone-0 { fill: var(--zone-0); }
+.zone-1 { fill: var(--zone-1); }
+.zone-2 { fill: var(--zone-2); }
+.zone-3 { fill: var(--zone-3); }
+.zone-4 { fill: var(--zone-4); }
+.zone-5 { fill: var(--zone-5); }
+
+.zone-free {
+  fill: rgb(243 244 239 / 0.16);
+}
+
+.workout-profile {
+  position: relative;
+  height: 4rem;
+  overflow: hidden;
+  border-radius: calc(var(--radius) / 2);
+}
+
+.workout-profile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.workout-ftp {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed rgb(243 244 239 / 0.5);
+}
+
+.workout-past {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(23 25 26 / 0.62);
+}
+
+.workout-here {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--yellow);
+}
+
+.workout-outcome {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.workout-suggestion .button {
+  justify-self: start;
+}
+
+.workout-ftp-setting {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  align-items: end;
+  gap: 0.75rem 1.25rem;
+}
+
+.workout-outcome figcaption {
+  padding-top: 0.375rem;
+  color: var(--chalk-2);
+}
+
+.workout-ridden {
+  position: absolute;
+  height: 3px;
+  margin-bottom: -1.5px;
+  background: var(--chalk);
+  box-shadow: 0 0 0 1px rgb(23 25 26 / 0.55);
+}
+
+.workout-suggestion {
+  display: grid;
+  gap: 0.625rem;
+}
+
+/* --- During the ride ----------------------------------------------------------- */
+
+.ride {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  pointer-events: none;
+}
+
+.ride > .paused,
+.ride > * > * {
+  pointer-events: auto;
+}
+
+.ride-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.actions,
+.resistance-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.resistance-row {
+  flex-wrap: wrap;
+}
+
+.ride-top .button {
+  min-height: 4rem;
+  background: var(--plate);
+}
+
+.ride-top .button:active {
+  background: var(--pressed);
+}
+
+.ride-top .step {
+  width: 4rem;
+  min-height: calc(4rem - 2px);
+}
+
+.ride-top .step:not(:hover, :active) {
+  background: rgb(243 244 239 / 0.07);
+}
+
+.ride-top .stepper {
+  background: var(--plate);
+  border-color: var(--hairline);
+}
+
+.hills {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Out of the way while nobody needs them. Back at once: only the way out takes time.
+ * Hidden as well as invisible, so that a tap on the road doesn't press one.
+ */
+[data-resting] .ride :is(.actions, .resistance-row) {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 500ms linear,
+    visibility 0s 500ms;
+}
+
+[data-resting] body {
+  cursor: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-resting] .ride :is(.actions, .resistance-row) {
+    transition: none;
+  }
+}
+
+/* Not what the road looks like: worth seeing during a climb. */
+.ride-top .hills.is-eased {
+  color: var(--asphalt);
+  background: var(--chalk);
+}
+
+.hills.is-eased .unit {
+  color: inherit;
+}
+
+.switch {
+  display: flex;
+  border-radius: var(--radius);
+}
+
+.switch .button {
+  min-width: 5.5rem;
+}
+
+.switch .button:not(:first-child) {
+  border-left: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.switch .button:not(:last-child) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.switch .is-on,
+.switch .is-on:hover {
+  color: var(--asphalt);
+  background: var(--chalk);
+}
+
+.switch .is-unavailable {
+  color: var(--chalk-2);
+}
+
+.resistance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.resistance-note {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 27rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--plate);
+}
+
+.ride-top .resistance-note .button {
+  min-height: 3.25rem;
+  background: var(--raised);
+}
+
+.workout {
+  gap: 0.375rem;
+  width: 25rem;
+  max-width: 100%;
+}
+
+.workout-name {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.workout-name::before {
+  content: '';
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 2px;
+  background: var(--chalk-2);
+}
+
+.workout-name[data-zone='0']::before { background: var(--zone-0); }
+.workout-name[data-zone='1']::before { background: var(--zone-1); }
+.workout-name[data-zone='2']::before { background: var(--zone-2); }
+.workout-name[data-zone='3']::before { background: var(--zone-3); }
+.workout-name[data-zone='4']::before { background: var(--zone-4); }
+.workout-name[data-zone='5']::before { background: var(--zone-5); }
+
+.workout-name span {
+  margin-left: auto;
+  color: var(--chalk-2);
+}
+
+.workout-now {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1.5rem;
+}
+
+.workout-now dt {
+  color: var(--chalk-2);
+  line-height: 1.2;
+}
+
+.workout-now dd {
+  font-size: 3.5rem;
+  font-weight: 600;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workout-now dd .unit {
+  font-size: 1.5rem;
+}
+
+.workout-now div:last-child {
+  text-align: right;
+}
+
+.workout-held {
+  min-height: 1.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-held[data-hold='below'],
+.workout-held[data-hold='above'] {
+  color: var(--red);
+}
+
+.workout-note {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.workout-next {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+  margin: 0 -0.625rem;
+  padding: 0 0.625rem;
+  border-radius: calc(var(--radius) / 2);
+}
+
+.workout-next span {
+  color: var(--chalk-2);
+}
+
+/* The rider is about to have to do something. */
+.workout-next[data-soon='true'] {
+  background: var(--yellow);
+  color: var(--asphalt);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.workout-next strong {
+  font-size: 1.875rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-whole {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-whole .workout-profile {
+  height: 2.5rem;
+}
+
+/*
+ * Two plates in the lower corners, as the controls are in the upper ones. The
+ * middle stays free: that is where the rider and the road are.
+ */
+.dashboard {
+  --large: 4.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.plate {
+  box-sizing: border-box;
+  display: grid;
+  column-gap: 1.75rem;
+  padding: 0.75rem 1.25rem 0.875rem;
+  border-radius: var(--radius);
+  background: var(--plate);
+  contain: layout paint;
+}
+
+.figure dt {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.figure dt .unit {
+  opacity: 0.85;
+}
+
+.figure dd {
+  font-size: var(--large);
+  font-weight: 600;
+  line-height: 0.85;
+  white-space: nowrap;
+}
+
+.figure[data-none='true'] dd {
+  color: var(--chalk-2);
+}
+
+.figure-pair {
+  display: grid;
+  align-content: space-between;
+  row-gap: 0.5rem;
+}
+
+/* The rider */
+
+.you {
+  grid-template-columns: auto auto;
+}
+
+.effort {
+  display: grid;
+  align-content: space-between;
+  row-gap: 0.625rem;
+}
+
+/* As wide as three figures. A sprint's fourth makes them smaller, not the plate wider. */
+.figure-main dd {
+  width: 3ch;
+  font-size: 8.25rem;
+  line-height: 0.82;
+}
+
+.figure-main[data-length='4'] dd {
+  width: 4ch;
+  font-size: 6.1875rem;
+  line-height: 1.093;
+}
+
+.you .figure-pair .figure dd {
+  width: 3ch;
+}
+
+.gears,
+.target {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  font-size: 1.1875rem;
+}
+
+.gears dd:not(.gear-ladder) {
+  width: 2ch;
+  margin: 0 0.625rem 0 0.5rem;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.hills-felt {
+  display: flex;
+  align-items: baseline;
+  margin-left: 0.75rem;
+  white-space: nowrap;
+}
+
+.gears > .hills-felt:first-child {
+  margin-left: 0;
+}
+
+.gears .hills-felt dd {
+  width: auto;
+  margin-right: 0;
+  font-size: 1.5rem;
+}
+
+.shifted {
+  border-radius: calc(var(--radius) / 2);
+  animation: shifted 900ms var(--ease);
+}
+
+@keyframes shifted {
+  from,
+  50% {
+    color: var(--asphalt);
+    background: var(--chalk);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shifted {
+    animation: none;
+  }
+}
+
+.gear-ladder {
+  flex: 1;
+  display: flex;
+  gap: 0.125rem;
+  height: 1.25rem;
+}
+
+.gear-ladder i {
+  flex: 1;
+  background: rgb(243 244 239 / 0.2);
+  transition: background-color 120ms var(--ease);
+}
+
+.gear-ladder .is-in {
+  background: var(--chalk);
+}
+
+.target {
+  justify-content: space-between;
+  margin-left: -0.5rem;
+  padding: 0 0.5rem;
+  border-radius: calc(var(--radius) / 2);
+  background: var(--chalk);
+  color: var(--asphalt);
+  font-weight: 600;
+}
+
+.target dt,
+.target .unit {
+  color: inherit;
+}
+
+.target dd {
+  font-size: 1.875rem;
+  line-height: 1;
+}
+
+.target[data-held='false'] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--chalk-2);
+  color: var(--chalk-2);
+}
+
+/* The road */
+
+.road {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  flex: 0 1 36rem;
+  min-width: 0;
+  max-width: max(45vw, 24rem); /* clear of the wheels */
+}
+
+.road .figure-pair {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+/* Room for "−10.5" and "100.5", so nothing moves when they come. */
+.road .figure-pair .figure dd {
+  width: 4.45ch;
+}
+
+/*
+ * What stands in the column beside gradient and speed takes its size from that
+ * column, for the longest it can be: `10:23:45`, `123.45 km`, `in 12.3 km`.
+ */
+.course-ahead,
+.road:not(.road-free) .ridden {
+  container-type: inline-size;
+}
+
+.course-ahead {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+}
+
+.cue {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.875rem;
+  overflow: hidden;
+  font-size: min(1.5rem, calc((100cqi - 2.5rem) / 14));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cue strong {
+  font-weight: 600;
+}
+
+.cue strong + span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--chalk-2);
+}
+
+.ahead {
+  position: relative;
+  min-height: 2.75rem;
+}
+
+.ahead svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shade-0 {
+  fill: rgb(243 244 239 / 0.2);
+}
+
+.shade-1 {
+  fill: rgb(243 244 239 / 0.4);
+}
+
+.shade-2 {
+  fill: rgb(243 244 239 / 0.65);
+}
+
+.shade-3 {
+  fill: var(--chalk);
+}
+
+.surface {
+  fill: none;
+  stroke: var(--chalk);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.finish {
+  position: absolute;
+  inset: 0 auto 0 auto;
+  width: 0.25rem;
+  background: var(--chalk);
+}
+
+.whole {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  font-size: 1.1875rem;
+  line-height: 1;
+  color: var(--chalk-2);
+  white-space: nowrap;
+}
+
+.whole .profile {
+  flex: 1;
+  height: 1.25rem;
+}
+
+.whole .profile svg {
+  fill: rgb(243 244 239 / 0.2);
+}
+
+.whole .profile .profile-ridden {
+  fill: rgb(243 244 239 / 0.35);
+}
+
+.whole .profile-rider::before {
+  display: none;
+}
+
+.whole .profile-rider {
+  min-height: 100%;
+}
+
+/* Only to be found when looked for. */
+.ridden {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.ridden .figure {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.ridden .figure dd {
+  font-size: min(2.125rem, calc((100cqi - 9.25rem) / 6.7));
+  line-height: 1;
+}
+
+.road:not(.road-free) .distance {
+  flex-direction: row-reverse;
+}
+
+/* `1.38 km` says what it is, next to `2.5 km left`. */
+.road:not(.road-free) .distance .name {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* Without a course there is room for them at full size. */
+.road-free {
+  max-width: none;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto;
+  flex: none;
+}
+
+.road-free .figure-pair {
+  grid-area: auto;
+}
+
+.road-free .ridden {
+  display: grid;
+  align-content: space-between;
+  margin: 0;
+}
+
+.road-free .ridden .figure {
+  display: block;
+}
+
+.road-free .ridden .figure dd {
+  min-width: 6.1ch;
+  font-size: var(--large);
+  line-height: 0.85;
+}
+
+.recording,
+.on-hold {
+  color: var(--chalk);
+}
+
+.recording::before {
+  content: '';
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #ff4b33;
+}
+
+.on-hold {
+  color: var(--yellow);
+}
+
+.on-hold::before {
+  content: '';
+  display: inline-block;
+  width: 0.25rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  border-inline: 0.25rem solid var(--yellow);
+}
+
+.ride[data-connected='false'] :is(.gears, .target) {
+  opacity: 0.45;
+}
+
+/* The clock stands still, and what the legs do doesn't count. */
+.ride[data-paused='true'] .plate .figure dd {
+  color: var(--chalk-2);
+}
+
+/* Seen from across the room: a painted band, edge to edge. */
+.paused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  padding: 1.75rem 2rem;
+  background: var(--yellow);
+  color: var(--asphalt);
+}
+
+.ui .paused h1 {
+  margin-left: -0.05em; /* the P's own margin, visible at this size */
+  font-size: clamp(5rem, 13vw, 14rem);
+  line-height: 0.85;
+}
+
+.paused p {
+  padding-top: 0.75rem;
+  font-size: 1.5rem;
+}
+
+.paused-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.paused .button {
+  justify-content: start;
+  min-width: 14rem;
+  color: var(--chalk);
+  background: var(--asphalt);
+}
+
+.paused .button:active,
+.paused .button:hover {
+  background: var(--pressed);
+}
+
+.paused :focus-visible,
+[data-steering] .ui .paused button:focus {
+  outline-color: var(--asphalt);
+}
+
+.lost {
+  display: grid;
+  gap: 0.5rem;
+  align-self: center;
+  max-width: 36rem;
+  margin: 0 0.75rem;
+  padding: 1.5rem 1.75rem;
+  border-top: 0.5rem solid var(--red);
+  background: var(--asphalt);
+}
+
+.lost h2 {
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.lost p {
+  font-size: 1.375rem;
+}
+
+.lost-retry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  color: var(--chalk-2);
+}
+
+/* --- Testing a route ------------------------------------------------------------ */
+
+.ui .test-name h1 {
+  font-size: 2rem;
+  color: var(--yellow);
+}
+
+.test-name p {
+  overflow-wrap: anywhere;
+}
+
+.test-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 0.5rem;
+  padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.test-figures {
+  gap: 0.75rem;
+}
+
+.test-figures dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.625rem 1.5rem;
+}
+
+.test-figures .figure dd {
+  min-width: 5.5ch; /* nothing moves when a digit is added */
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.test-frames {
+  color: var(--chalk-2);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.test-frames strong {
+  font-weight: 600;
+  color: var(--chalk);
+}
+
+.test-controls {
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.test-row {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+
+.test-row .button {
+  min-width: 0;
+  padding: 0 0.75rem;
+}
+
+.test-row .is-on,
+.test-row .is-on:hover {
+  color: var(--asphalt);
+  background: var(--chalk);
+}
+
+/* A finger that rests on it must not scroll, zoom or select. */
+.hold {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.test-drive .hold {
+  min-height: 4.5rem;
+}
+
+/* --- While the 3D view is being changed ----------------------------------------- */
+
+/* `.wheel` and `.bar` are in index.html: the first loading needs them earlier. */
+.loading-place {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  justify-content: center;
+}
+
+.ride-top {
+  position: relative;
+}
+
+/* Below the buttons at the top, which take two rows on a phone. */
+.ui:has(.start, .after) .loading-place {
+  top: calc(4.75rem + env(safe-area-inset-top));
+}
+
+@media (max-width: 500px) {
+  .ui:has(.start, .after) .loading-place {
+    top: calc(7.5rem + env(safe-area-inset-top));
+  }
+}
+
+.ride-top .loading-place {
+  position: absolute;
+  top: 100%;
+  left: 0.75rem;
+}
+
+.ui .loading-place {
+  pointer-events: none;
+}
+
+.loading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow: hidden;
+  min-height: 3rem;
+  padding: 0 1.25rem 0 0.875rem;
+  background: var(--plate);
+  border-radius: var(--radius);
+  animation: appear 150ms var(--ease);
+}
+
+.loading-text {
+  max-width: min(24rem, 100vw - 6.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading .bar {
+  position: absolute;
+  inset: auto 0 0;
+  width: auto;
+}
+
+.loading-failed {
+  flex-wrap: wrap;
+  max-width: 34rem;
+  padding: 0.75rem 1rem;
+  background: var(--asphalt);
+  pointer-events: auto;
+}
+
+.loading-failed p {
+  flex: 1 1 16rem;
+  text-wrap: pretty;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Accepted, but not to be seen yet. */
+.is-busy {
+  position: relative;
+  overflow: hidden;
+}
+
+.is-busy::after {
+  content: '';
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 30%;
+  height: 3px;
+  background: currentColor;
+  will-change: transform;
+  animation: scan 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-busy::after {
+    width: 100%;
+    animation: none;
+  }
+
+  .loading {
+    animation: none;
+  }
+}
+
+/* --- Dialogs ------------------------------------------------------------------- */
+
+.dialog {
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  background: var(--asphalt);
+  color: var(--chalk);
+}
+
+.dialog::backdrop {
+  background: rgb(10 12 12 / 0.5);
+}
+
+.confirm {
+  width: min(34rem, calc(100vw - 1.5rem));
+  border-radius: calc(var(--radius) * 2);
+  padding: 1.75rem;
+}
+
+.confirm .lead {
+  padding-top: 0.5rem;
+  font-size: 1.375rem;
+}
+
+.confirm-actions {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+}
+
+.bridge-address {
+  padding-block: 0.5rem;
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.bridge-question .note {
+  padding-top: 0.75rem;
+}
+
+.allowed-bridges {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.allowed-bridges li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.settings {
+  inset: auto 0 1.5rem;
+  width: min(44rem, calc(100vw - 1.5rem));
+  margin: 0 auto;
+  border-radius: calc(var(--radius) * 2);
+}
+
+/* Beside the rider. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .settings {
+    inset: auto 1.5rem 1.5rem auto;
+    width: 31rem;
+    margin: 0;
+  }
+}
+
+/* The road behind it is what is being chosen. */
+.settings::backdrop {
+  background: transparent;
+}
+
+.settings-body {
+  display: grid;
+  align-content: start;
+  box-sizing: border-box;
+  min-height: 24rem; /* the sections stay where they are when another one opens */
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.sections {
+  padding: 1rem 1.5rem 0;
+}
+
+.setting {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.settings .switch .button {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0.5rem;
+}
+
+.settings .sections .button {
+  flex: 1 1 auto;
+}
+
+.setting-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.setting > :is(.stepper, .button) {
+  justify-self: start;
+}
+
+/* "Misty morning", "Afternoon" and "Sunset" side by side, down to 360 px. */
+@media (max-width: 420px) {
+  .settings-body {
+    padding-inline: 0.75rem;
+  }
+
+  .sections {
+    padding-inline: 0.75rem;
+  }
+
+  .settings .switch .button {
+    padding-inline: 0.25rem;
+    font-size: 1.0625rem;
+  }
+}
+
+.keys {
+  width: min(56rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  border-radius: calc(var(--radius) * 2);
+}
+
+.keys-body {
+  columns: 24rem 2;
+  column-gap: 2.5rem;
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.keys-body div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.375rem 0;
+  break-inside: avoid;
+}
+
+.sheet {
+  inset: 0 auto 0 0;
+  width: min(36rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet::backdrop {
+  background: transparent;
+}
+
+.sheet-head,
+.nearby-head,
+.device-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sheet-head {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.sheet-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 0;
+  padding: 1.25rem 1.5rem 2rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pressed) transparent;
+}
+
+.sheet-body section {
+  display: grid;
+  gap: 0.75rem;
+  flex: none;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--hairline);
+  border-block: 1px solid var(--hairline);
+}
+
+.slot {
+  display: grid;
+  align-content: start;
+  min-height: 4.75rem;
+  padding: 0.625rem 0.75rem 0.625rem 0;
+  background: var(--asphalt);
+}
+
+.slot:nth-child(odd):last-child {
+  grid-column: 1 / -1;
+}
+
+.slot:nth-child(even) {
+  padding-left: 0.75rem;
+}
+
+.slot-role {
+  font-size: 1rem;
+  color: var(--chalk-2);
+}
+
+.slot-who {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.slot-status {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Runs only while something is really being searched for. */
+.scan-line {
+  height: 3px;
+  overflow: hidden;
+  background: var(--hairline);
+}
+
+.scan-line[data-on='true']::before {
+  content: '';
+  display: block;
+  width: 30%;
+  height: 100%;
+  background: var(--chalk);
+  animation: scan 1.8s linear infinite;
+}
+
+@keyframes scan {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(334%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-line[data-on='true']::before {
+    width: 100%;
+    animation: none;
+  }
+}
+
+.devices {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.device {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: calc(var(--radius) * 2);
+  background: var(--raised);
+}
+
+.device-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+  font-size: 1rem;
+  color: var(--chalk-2);
+}
+
+.signal {
+  width: 1rem;
+  height: 0.875rem;
+  fill: var(--chalk);
+}
+
+.device-state {
+  color: var(--chalk-2);
+}
+
+.device[data-state='connected'] .device-state {
+  color: var(--chalk);
+}
+
+.device[data-state='failed'] .device-state {
+  color: var(--red);
+}
+
+.device-error {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.device-retry {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.device .button,
+.device .role {
+  background: var(--asphalt);
+}
+
+.device .button-quiet {
+  background: transparent;
+}
+
+.device-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr));
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.role {
+  display: grid;
+  align-content: center;
+  min-height: 4rem;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.role-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.role-effect {
+  font-size: 1rem;
+  color: var(--chalk-2);
+}
+
+.device .role[aria-pressed='true'] {
+  color: var(--asphalt);
+  background: var(--chalk);
+}
+
+.role[aria-pressed='true'] .role-effect {
+  color: #4a4f51;
+}
+
+/* --- Upright and narrow windows ------------------------------------------------ */
+
+@media (max-aspect-ratio: 1/1) {
+  .card {
+    margin-bottom: 0; /* the rider is above it */
+  }
+
+  /* The wheels are higher up here, so the plates can meet below them. */
+  .road {
+    max-width: none;
+  }
+
+  .paused {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .ui .paused h1 {
+    font-size: 22vw;
+  }
+
+  .paused-actions {
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .paused .button {
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+}
+
+/* One column, in the same order. The world is above it. */
+@media (max-width: 1000px) {
+  .start-row {
+    flex-wrap: wrap;
+  }
+
+  .go {
+    flex: 1 0 100%;
+  }
+
+  .go .button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .course {
+    width: 100%;
+  }
+
+  .after-row {
+    flex-direction: column;
+  }
+
+  .after-row .go {
+    flex: none;
+    align-self: stretch;
+  }
+
+  .after-row .go .button {
+    flex: 1;
+    min-height: 4.5rem;
+  }
+
+  /* The figures below the rider, not in front. */
+  .after-first:has(.finish-picture) {
+    background: var(--asphalt);
+  }
+
+  .after-first > .finish-picture {
+    bottom: auto;
+    height: 76%;
+  }
+
+  .finish-picture img {
+    object-position: 50% 85%;
+  }
+}
+
+@media (max-width: 600px) {
+  .start-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+
+  .tile {
+    flex: none;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    min-height: 3.25rem;
+    padding: 0.375rem 1rem;
+  }
+
+  .tile-name {
+    grid-row: span 2;
+    align-self: center;
+  }
+
+  .tile-value {
+    font-size: 1.1875rem;
+  }
+
+  .tile-detail {
+    grid-column: 2;
+    font-size: 1rem;
+  }
+
+  .go {
+    flex: none;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .go .button-big {
+    min-height: 3.75rem;
+  }
+
+  .course,
+  .after-main {
+    gap: 0.375rem;
+    padding: 0.625rem 1rem 0.75rem;
+  }
+
+  .after-first > .finish-picture {
+    height: 54%;
+  }
+
+  .after-title .button-quiet {
+    margin-left: -1rem;
+  }
+
+  .after-figures {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+
+  .after-figures dd {
+    font-size: 2.25rem;
+  }
+
+  .after-rest {
+    padding-inline: 1rem;
+  }
+
+  .ui .course h1 {
+    font-size: 1.625rem;
+  }
+
+  .course .facts {
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .course .facts dt {
+    font-size: 0.9375rem;
+  }
+
+  .course .facts dd {
+    font-size: 1.25rem;
+  }
+
+  .course .profile {
+    height: 1.75rem;
+  }
+
+  .corner .button {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .ui .brand {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .corner .kit-picture,
+  .brand .note {
+    display: none;
+  }
+
+  .who-name {
+    max-width: 6rem;
+  }
+}
+
+/* A phone on its side: all of it can be reached, some of it by scrolling. */
+@media (max-height: 560px) {
+  .start {
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+
+  .course .profile {
+    display: none;
+  }
+}
+
+/* In a narrow column, arrow, red dot and pause sign do without their words. */
+@container (max-width: 21rem) {
+  .cue .kind,
+  .ridden :is(.recording, .on-hold) span,
+  .whole .lap {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .cue {
+    font-size: min(1.5rem, calc((100cqi - 2.5rem) / 11));
+  }
+
+  .ridden .figure dd {
+    font-size: min(2.125rem, calc((100cqi - 4.25rem) / 6.7));
+  }
+}
+
+/* Windows not much wider than high: smaller figures, more room for the road. */
+@media (max-width: 1000px) {
+  .dashboard {
+    --large: 3.75rem;
+  }
+
+  .plate {
+    column-gap: 1.25rem;
+    padding-inline: 1rem;
+  }
+
+  .figure-main dd {
+    font-size: 7.25rem;
+  }
+
+  .figure-main[data-length='4'] dd {
+    font-size: 5.4375rem;
+  }
+}
+
+@media (max-height: 640px) {
+  .dashboard {
+    --large: 3.5rem;
+  }
+
+  .figure-main dd {
+    font-size: 6.75rem;
+  }
+
+  .figure-main[data-length='4'] dd {
+    font-size: 5.0625rem;
+  }
+}
+
+/* The course switch and the actions no longer fit in one row. */
+@media (max-width: 900px) {
+  .ride-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 700px) {
+  .actions .button {
+    padding: 0 0.875rem;
+  }
+
+  .ride-top .step {
+    width: 3.25rem;
+  }
+
+  .stepper-value {
+    min-width: 4rem;
+  }
+
+  .fields .step {
+    width: 2.5rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .actions .button {
+    padding: 0 0.625rem;
+  }
+}
+
+/* Four actions in a row, down to 360 px. The words say it without the icons. */
+@media (max-width: 500px) {
+  .actions .button svg {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  /*
+   * No room for a gap: the road above, the rider below, edge to edge, and low
+   * enough to stay under the wheels.
+   */
+  .dashboard {
+    --large: 2.75rem;
+    flex-direction: column-reverse;
+    gap: 1px;
+    padding: 0;
+  }
+
+  .plate {
+    column-gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0;
+  }
+
+  .you {
+    grid-template: auto / 1fr auto;
+    padding-bottom: calc(0.625rem + env(safe-area-inset-bottom));
+  }
+
+  .you .figure-pair {
+    grid-template-columns: auto auto;
+    column-gap: 1.25rem;
+    align-content: end;
+  }
+
+  .figure-main dd {
+    font-size: 4.5rem;
+    line-height: 0.85;
+  }
+
+  .figure-main[data-length='4'] dd {
+    font-size: 3.375rem;
+    line-height: 1.133;
+  }
+
+  /* The rider's head is close below. */
+  .workout {
+    grid-template-columns: 1fr auto;
+    gap: 0.125rem 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+  }
+
+  .workout > :not(.workout-name, .workout-held) {
+    grid-column: 1 / -1;
+  }
+
+  .workout-name {
+    font-size: 1.1875rem;
+  }
+
+  .workout-held {
+    grid-area: 1 / 2;
+  }
+
+  .workout-now dt {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .workout-now dd {
+    font-size: 2.5rem;
+  }
+
+  .workout-note {
+    font-size: 1.0625rem;
+  }
+
+  .workout-next,
+  .workout-next[data-soon='true'] {
+    min-height: 1.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .workout-next strong {
+    font-size: 1.5rem;
+  }
+
+  .workout-whole {
+    display: block;
+  }
+
+  .workout-whole .workout-profile {
+    height: 1.25rem;
+  }
+
+  .resistance .wordy {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .workout-ftp-setting {
+    grid-template-columns: 1fr;
+  }
+
+  .test-bottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+    padding: 0;
+  }
+
+  .test-figures dl {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    column-gap: 0.75rem;
+  }
+
+  .test-figures .figure dd {
+    min-width: 0;
+    font-size: 1.5rem;
+  }
+
+  .test-figures .unit {
+    font-size: 0.9375rem;
+  }
+
+  .test-controls {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  .test-name .note {
+    display: none;
+  }
+
+  /* Title and actions in one row: the road needs the height. */
+  .route-test .ride-top {
+    flex-direction: row;
+    align-items: start;
+  }
+
+  .test-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius);
+  }
+
+  .ui .test-name h1 {
+    font-size: 1.25rem;
+  }
+
+  .test-name p {
+    overflow: hidden;
+    font-size: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .test-figures {
+    gap: 0.25rem;
+  }
+
+  .test-figures .figure dt {
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+
+  .test-controls {
+    gap: 0.375rem;
+    padding-top: 0.375rem;
+  }
+
+  .test-row {
+    gap: 0.375rem;
+  }
+
+  .test-row .button {
+    min-height: 2.5rem;
+  }
+
+  .test-drive .button {
+    min-height: 3.25rem;
+  }
+
+  .gears,
+  .target {
+    height: 1.625rem;
+    font-size: 1.0625rem;
+  }
+
+  .gears dd:not(.gear-ladder),
+  .gears .hills-felt dd,
+  .target dd {
+    font-size: 1.375rem;
+  }
+
+  .effort {
+    row-gap: 0.25rem;
+  }
+
+  .gear-ladder {
+    display: none;
+  }
+
+  .whole {
+    display: none;
+  }
+
+  .road {
+    flex: none;
+  }
+
+  .figure dt,
+  .cue {
+    font-size: 1.0625rem;
+  }
+}
+
+/* A phone held sideways has room for the rider or for the course's figures. */
+@media (max-height: 480px) {
+  .start .course > :not(.course-head) {
+    display: none;
+  }
+
+  .start .course {
+    padding-block: 0.25rem;
+  }
+
+  /* The figures keep their place, however much is above them. */
+  .ride > .dashboard {
+    position: absolute;
+    inset: auto 0 0;
+  }
+
+  .ride > .ride-top {
+    z-index: 1;
+    flex-direction: row;
+    align-items: start;
+  }
+
+  .ride-top :is(.button, .switch, .stepper) {
+    background-color: var(--asphalt);
+  }
+
+  .ride-top .is-on {
+    background-color: var(--chalk);
+  }
+
+  .workout {
+    gap: 0;
+    width: 21rem;
+    padding-block: 0.375rem;
+  }
+
+  .workout :is(.workout-whole, .workout-note) {
+    display: none;
+  }
+}

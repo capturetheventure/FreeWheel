@@ -1,0 +1,63 @@
+name: I rode with my trainer
+description: What works and what doesn't with your devices. Also welcome when everything worked.
+title: "Ride report: "
+body:
+  - type: input
+    id: trainer
+    attributes:
+      label: Trainer
+      description: Maker, model and firmware. The panel under D shows the firmware if the trainer tells.
+    validations:
+      required: true
+  - type: input
+    id: others
+    attributes:
+      label: Other devices
+      description: Heart rate strap, cadence sensor, power meter, remote. Maker and model, and which job each one had.
+  - type: textarea
+    id: says
+    attributes:
+      label: What the app says about the trainer
+      description: >-
+        The sentences under "In your ride" in the panel under D, for example "You feel the
+        hills. ERG and workouts work."
+  - type: input
+    id: system
+    attributes:
+      label: System and browser
+      placeholder: Windows 11, Edge 150
+    validations:
+      required: true
+  - type: input
+    id: others_connected
+    attributes:
+      label: Other apps
+      description: Was another app or a bike computer connected to the trainer, or its maker's app open?
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: What worked
+      options:
+        - label: Pairing, and connecting again the next time
+        - label: The road's gradient is felt
+        - label: Gears
+        - label: ERG, or a workout
+        - label: Power and cadence look right
+        - label: The trainer comes back by itself after it was unplugged for a moment
+        - label: The trainer is flat after the ride
+        - label: The saved FIT file opens in another service
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: From which gradient on it stops getting harder, how long a ride, what was odd.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: >-
+        From connecting the trainer to where it went wrong; if all went well, the line with
+        `trainer_capabilities` is enough, and it helps the next person with your trainer. The
+        log can contain names and addresses of Bluetooth devices near you and paths on your
+        computer, so read it before posting. docs/HARDWARE.md explains the lines.
+      render: text
