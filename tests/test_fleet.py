@@ -45,8 +45,9 @@ def hurry(monkeypatch):
     monkeypatch.setattr(sim_fleet, "CONNECT_S", 0)
     monkeypatch.setattr(ble, "_RECONNECT_INITIAL_S", 0.01)
     monkeypatch.setattr(ble, "_RECONNECT_MAX_S", 0.02)
-    monkeypatch.setattr(control_module, "RESPONSE_TIMEOUT_S", 0.03)
-    monkeypatch.setattr(control_module, "SETUP_TIMEOUT_S", 0.03)
+    # Well above the answer of the slow one: a timer on Windows can be 15 ms late, twice.
+    monkeypatch.setattr(control_module, "RESPONSE_TIMEOUT_S", 0.1)
+    monkeypatch.setattr(control_module, "SETUP_TIMEOUT_S", 0.1)
     monkeypatch.setattr(control_module, "RETRY_INITIAL_S", 0.01)
     monkeypatch.setattr(control_module, "RETRY_MAX_S", 0.02)
     monkeypatch.setattr(control_module, "SECOND_TRY_S", 0.001)
