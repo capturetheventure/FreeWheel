@@ -144,7 +144,7 @@ def test_closing_it_during_a_ride_asks_first(start, bus, screen):
     with Window() as window:
         window.next("telemetry.state", lambda d: d["session_state"] == "riding")
     screen.close_small()
-    time.sleep(1)
+    time.sleep(2)  # an answer within the first moment doesn't count
     screen.keys("Tab", "Return")
     assert app.ended() == 0
     assert "button=save" in app.log

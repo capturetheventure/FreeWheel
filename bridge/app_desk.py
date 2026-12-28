@@ -55,6 +55,12 @@ RIDE_FORGOTTEN_S = 15 * 60
 # The window says so this long before. Not for a page that is loaded again.
 WARN_S = PAGE_GONE_S - 5
 
+# The buttons change under the pointer: where *Quit* was, *Save ride and quit* is a moment
+# later. The second half of a double click there is no answer to the question.
+READ_WITHIN_S = 0.8
+# And on *Open* it asks for no second page.
+OPENS_WITHIN_S = 2.0
+
 _OPEN, _QUIT = ("open", "Open"), ("quit", "Quit")
 _KEEP, _SAVE = ("keep", "Keep riding"), ("save", "Save ride and quit")
 
@@ -94,7 +100,8 @@ class AppDesk:
         self._pages: set[ServerConnection] = set()
         self._busy_at = clock()
         self._page_comes = True
-        self._asking = False
+        self._asked_at: float | None = None  # by the window, whether to end the ride
+        self._opened_at = -OPENS_WITHIN_S
         self._problem: AppProblemData | None = None
         self._closing = False
         self.quitting = app.quitting
@@ -143,20 +150,25 @@ class AppDesk:
         self._tell_window()
 
     def window_says(self, word: str) -> None:
-        riding = self._ride() != "not_started"
+        if self.quitting.is_set():
+            return
+        now = self._clock()
         if word == "open":
             self.page_asked_for()
-            self._app.open_page()
-        elif word in ("quit", "close"):
-            if riding:
-                self._asking = True
-            else:
+            if now - self._opened_at >= OPENS_WITHIN_S:
+                self._opened_at = now
+                self._app.open_page()
+        elif word in ("quit", "close", "save"):
+            asked = self._asked_at is not None and now - self._asked_at >= READ_WITHIN_S
+            if self._ride() == "not_started" or (word == "save" and asked):
                 self._stop("the window")
-        elif word == "save":
-            self._stop("the window")
+            else:
+                self._busy_at = now
+                if self._asked_at is None:
+                    self._asked_at = now
         elif word == "keep":
-            self._asking = False
-            self._busy_at = self._clock()
+            self._asked_at = None
+            self._busy_at = now
         self._tell_window()
 
     async def run(self) -> None:
@@ -183,7 +195,8 @@ class AppDesk:
         riding = self._ride() != "not_started"
         if self._pages or (riding and self._pedalling()):
             self._busy_at = self._clock()
-        self._asking = self._asking and riding
+        if not riding:
+            self._asked_at = None
         if self._left_s() <= 0:
             self._stop("nobody has ridden" if riding else "nobody has been here")
         self._tell_window()
@@ -209,7 +222,7 @@ class AppDesk:
         if self._closing or self.quitting.is_set():
             return WindowView("FreeWheel is closing.")
         riding = self._ride() != "not_started"
-        if self._asking:
+        if self._asked_at is not None:
             return WindowView("A ride is on. Save it and quit?", (_KEEP, _SAVE))
         left_s = self._left_s()
         if left_s > WARN_S:

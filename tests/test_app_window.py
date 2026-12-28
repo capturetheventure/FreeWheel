@@ -115,6 +115,7 @@ class TestWindow:
                 assert _names(await small.says("FreeWheel is running. A ride")) == ["open", "quit"]
                 small.press("quit")
                 await small.says("Save it and quit?")
+                await asyncio.sleep(app_desk.READ_WITHIN_S)
                 assert not task.done()
                 small.press("save")
                 summary = await _next_of_type(ws, "session.summary")
@@ -200,6 +201,55 @@ class TestWindow:
                 await _next_of_type(ws, "session.summary")
             await asyncio.wait_for(task, 5)
         assert app.window.settled.is_set()
+
+    @pytest.mark.parametrize("line", ["", "open", "nonsense"])
+    async def test_one_that_never_stops_talking_holds_nothing_up(self, line):
+        code = f"import sys\nwhile True: sys.stdout.write({line + chr(10)!r} * 10_000)"
+        small, heard = AppWindow([sys.executable, "-c", code]), []
+        task = asyncio.create_task(small.run(heard.append))
+        await until(lambda: heard)
+        worst, end = 0.0, time.monotonic() + 1
+        while (began := time.monotonic()) < end:
+            await asyncio.sleep(0.005)
+            worst = max(worst, time.monotonic() - began)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        assert worst < 0.3
+        assert len(heard) < 40
+        assert small._process.returncode is not None
+
+    @pytest.mark.parametrize("second", ["page", "window", "signal"])
+    @pytest.mark.parametrize("first", ["page", "window", "signal"])
+    async def test_two_ways_at_once_end_it_once(
+        self, tmp_path, page_dir, small, monkeypatch, first, second
+    ):
+        monkeypatch.setattr(app_desk, "READ_WITHIN_S", 0.0)
+        closed, closing = [], DeviceManager.close
+
+        async def close(manager):
+            closed.append(True)
+            await asyncio.sleep(0.3)  # the trainer takes its time
+            await closing(manager)
+
+        monkeypatch.setattr(DeviceManager, "close", close)
+        app = App("1", window=small.window)
+        async with running(tmp_path, page_dir, app) as (port, task):
+            async with window(port) as ws:
+                await _start_ride(ws)
+                small.press("quit")
+                await small.says("Save it and quit?")
+                for way in (first, second):
+                    if way == "page":
+                        await ws.send(_msg("app.quit", {"end_ride": True}))
+                    elif way == "window":
+                        small.press("save")
+                    else:
+                        app.quitting.set()  # as `server._until_signalled` does
+                    await until(app.quitting.is_set)
+                await _next_of_type(ws, "session.summary")
+            await asyncio.wait_for(task, 5)
+        assert _rides(tmp_path) == [".fit"]
+        assert closed == [True]
 
     async def test_a_frozen_one_is_taken_away(self, monkeypatch):
         monkeypatch.setattr(app_window, "MAX_WAITING_BYTES", 1000)
@@ -302,6 +352,48 @@ class TestNobodyThere:
         desk.welcome(desk.page)
         desk.leave(desk.page)
         assert not desk.after(2)
+
+    def test_a_double_click_opens_one_page(self, desk):
+        opened = []
+        object.__setattr__(desk._app, "open_page", lambda: opened.append(True))
+        desk.window_says("open")
+        desk.now += 0.2
+        desk.window_says("open")
+        assert opened == [True]
+        desk.now += 5
+        desk.window_says("open")
+        assert opened == [True, True]
+
+    def test_a_double_click_on_quit_ends_no_ride(self, desk):
+        """*Save ride and quit* comes up right under the pointer."""
+        desk.welcome(desk.page)
+        desk.ride_is = "riding"
+        desk.window_says("quit")
+        desk.now += 0.2
+        desk.window_says("save")
+        assert not desk.quitting.is_set()
+        assert desk.text == "A ride is on. Save it and quit?"
+        desk.now += 1
+        desk.window_says("save")
+        assert desk.quitting.is_set()
+
+    def test_only_an_answer_to_the_question_ends_a_ride(self, desk):
+        desk.welcome(desk.page)
+        desk.ride_is = "riding"
+        desk.window_says("save")
+        assert not desk.quitting.is_set()
+        assert desk.text == "A ride is on. Save it and quit?"
+        desk.window_says("keep")
+        desk.now += 5
+        desk.window_says("save")
+        assert not desk.quitting.is_set()
+
+    def test_a_question_at_the_last_moment_can_still_be_answered(self, desk):
+        desk.ride_is = "paused"
+        assert desk.after(14.9)
+        desk.window_says("close")
+        assert desk.after(14.9)
+        assert not desk.after(0.1)
 
     def test_a_press_on_the_remote_counts_as_somebody(self, desk):
         desk.welcome(desk.page)
