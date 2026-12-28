@@ -5,7 +5,8 @@ Linux.
 
 What the app does differently from `uv run freewheel` is in `bridge/`, the same for every
 system: [app.py](../bridge/app.py) (start, second start, problems without a page),
-[app_desk.py](../bridge/app_desk.py) (quitting from the page), [app_log.py](../bridge/app_log.py)
+[app_desk.py](../bridge/app_desk.py) (quitting, also when nobody is there),
+[app_window.py](../bridge/app_window.py) (the small window), [app_log.py](../bridge/app_log.py)
 and [desktop.py](../bridge/desktop.py). This folder only packs it.
 
 | | |
@@ -38,6 +39,16 @@ The runtime at the start of the file is the static one. It needs no `libfuse2`, 
 distributions lack, only `fusermount` or `fusermount3`, which desktops have. Without them
 `--appimage-extract-and-run` helps.
 
+**The small window** ([window_gtk.py](../bridge/window_gtk.py)) is a program of its own that
+the app starts, so that nothing in it can hold up a ride. It uses the system's GTK 3 through
+Python's `ctypes`:
+
+| | For | Against |
+| --- | --- | --- |
+| **GTK 3 of the system** | Adds nothing to the file. Firefox and Chrome need it, so it is there. Speaks Wayland, scales, and has names for screen readers | Missing on a rare system. Then there is no window, and the app works without |
+| Tk, from the bundled Python | The same everywhere | 4 MB more and a dozen licences. X11 only, so on Wayland through a layer that can blur it. Says nothing to screen readers |
+| `zenity`, `kdialog` | Nothing to write | Can't change what they say, or stay open. Not everywhere |
+
 **Build it** on Linux:
 
 ```bash
@@ -45,8 +56,9 @@ npm --prefix web ci && npm --prefix web run build
 apps/linux/build.sh
 ```
 
-**Try it out** with `uv run pytest apps/linux/tests`. That needs Docker, Xvfb, ImageMagick and
-a browser, and the port 8765: not on the computer you ride with. GitHub does both in
+**Try it out** with `uv run pytest apps/linux/tests`. That needs Docker, two browsers, what the
+workflow installs for it (Xvfb, Openbox, Weston and more), and the port 8765: not on the
+computer you ride with. GitHub does both in
 [linux-app.yml](../.github/workflows/linux-app.yml), by hand or for a version tag. The file
 is then under *Artifacts* of that run.
 

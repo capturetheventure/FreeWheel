@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import signal
 import socket
-import stat
 import subprocess
 import time
 from pathlib import Path
@@ -106,6 +105,18 @@ def test_without_any_dbus_the_page_says_so(start, where, tmp_path):
     assert app.ended() == 0
 
 
+def test_without_gtk_there_is_no_small_window(start):
+    """A display, but nothing of a desktop: there is only the file itself."""
+    app = start(OLDEST, *SIMULATED, env={"DISPLAY": ":78"}).ready()
+    wait_for(lambda: "window_failed" in app.log)
+    assert "libgtk-3" in app.log
+    with Window() as window:
+        window.ride(2)
+        window.send("app.quit", {"end_ride": True})
+    assert app.ended() == 0
+    assert ".fit" in app.rides
+
+
 def test_what_is_wrong_with_bluetooth_and_that_it_is_gone(start, bus):
     app = start(HERE, "--no-open", env=bus.env).ready()
     with Window() as window:
@@ -124,7 +135,7 @@ def test_what_is_wrong_with_bluetooth_and_that_it_is_gone(start, bus):
     assert app.ended() == 0
 
 
-def _ride_the_stand_in(window: Window, bus) -> None:
+def ride_the_stand_in(window: Window, bus) -> None:
     window.send("control.start_scan", {"duration_s": 20})
     found = window.next("sensor.discovered", lambda d: d["devices"])["devices"][0]
     assert found["name"] == "Stand-in trainer"
@@ -144,7 +155,7 @@ def test_finds_and_rides_a_trainer_over_bluez(start, bus, where, end):
     bus.bluez()
     app = start(where, "--no-open", env=bus.env).ready()
     with Window() as window:
-        _ride_the_stand_in(window, bus)
+        ride_the_stand_in(window, bus)
         if end == "quit":
             window.send("app.quit", {"end_ride": True})
         else:
@@ -163,7 +174,7 @@ def test_the_computer_waits_until_the_trainer_is_flat(start, bus, number, why):
     bus.bluez()
     app = start(HERE, "--no-open", env=bus.env).ready()
     with Window() as window:
-        _ride_the_stand_in(window, bus)
+        ride_the_stand_in(window, bus)
         bus.stand_in.send_signal(number)
         window.next("app.state", lambda d: d["closing"])
     assert app.ended() == 0
@@ -176,27 +187,6 @@ def test_the_computer_waits_until_the_trainer_is_flat(start, bus, number, why):
 
 
 # ---- Starting and ending ------------------------------------------------------------------
-
-
-@pytest.fixture
-def desktop(tmp_path):
-    """Programs of a desktop that write down how they were started."""
-    folder = tmp_path / "bin"
-    folder.mkdir()
-    for name in ("xdg-open", "zenity"):
-        program = folder / name
-        program.write_text(
-            f'#!/bin/sh\necho "$@" >> "{folder}/{name}.said"\nenv > "{folder}/{name}.env"\n'
-        )
-        program.chmod(program.stat().st_mode | stat.S_IXUSR)
-
-    def said(name: str) -> str:
-        file = folder / f"{name}.said"
-        return file.read_text() if file.exists() else ""
-
-    said.env = {"PATH": f"{folder}:{os.environ['PATH']}", "DISPLAY": ":77"}
-    said.folder = folder
-    return said
 
 
 def test_opening_it_twice_shows_the_page_twice(start, desktop):

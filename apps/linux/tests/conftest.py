@@ -8,6 +8,7 @@ import json
 import os
 import re
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -182,6 +183,27 @@ def start(tmp_path):
     wait_for(lambda: not answers())
     if (tmp_path / "my downloads").exists():
         (tmp_path / "my downloads").chmod(0o755)
+
+
+@pytest.fixture
+def desktop(tmp_path):
+    """Programs of a desktop that write down how they were started."""
+    folder = tmp_path / "bin"
+    folder.mkdir()
+    for name in ("xdg-open", "zenity"):
+        program = folder / name
+        program.write_text(
+            f'#!/bin/sh\necho "$@" >> "{folder}/{name}.said"\nenv > "{folder}/{name}.env"\n'
+        )
+        program.chmod(program.stat().st_mode | stat.S_IXUSR)
+
+    def said(name: str) -> str:
+        file = folder / f"{name}.said"
+        return file.read_text() if file.exists() else ""
+
+    said.env = {"PATH": f"{folder}:{os.environ['PATH']}", "DISPLAY": ":77"}
+    said.folder = folder
+    return said
 
 
 class Bus:

@@ -17,6 +17,7 @@ SHOTS = OUT.parent / "screenshots"
 WORLD = (515, 200, 1050, 760)
 MESSAGE = (300, 150, 750, 320)  # where the page says what is wrong with it
 PORT = 9333
+TOOLS = {"PATH": os.environ["PATH"]}
 # There is no graphics card here. Mesa draws instead, as on any Linux without one. With
 # SwiftShader, its other way, Chrome's graphics process ends before the first picture.
 COMMANDS = {
@@ -95,6 +96,14 @@ def browsers(home: Path) -> list[tuple[int, str]]:
     return found
 
 
+def search(env: dict) -> str:
+    """The app's small window."""
+    command = ["xdotool", "search", "--onlyvisible", "--class", "^freewheel$"]
+    done = subprocess.run(command, env=TOOLS | env, capture_output=True, text=True)
+    [one] = done.stdout.split()
+    return one
+
+
 def parent(pid: int) -> int | None:
     try:
         # After the name, which may have anything in it.
@@ -152,6 +161,13 @@ def test_opens_in_a_real_browser(start, bus, screen, tmp_path):
     page.listen_in()
     says = "document.body.innerText"
     wait_for(lambda: "Bluetooth" in page.ask(says), 60, every=1)
+    # The small window came first and lies below the browser, as there is no window manager
+    # here. Beside it both can be seen.
+    small = search(screen.env)
+    subprocess.run(
+        ["xdotool", "windowmove", small, "1060", "90"], env=TOOLS | screen.env, check=True
+    )
+    time.sleep(1)
     screen("1-bluetooth-is-off")
     bus.bluez("on")
     with Window() as window:
