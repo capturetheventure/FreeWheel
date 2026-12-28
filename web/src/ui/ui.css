@@ -588,8 +588,12 @@ kbd {
   position: fixed;
   inset: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pressed) var(--asphalt);
+  /* With a mouse, a scroll bar has a strip of its own, and the world would show beside the picture. */
+  scrollbar-width: none;
+}
+
+.after::-webkit-scrollbar {
+  display: none;
 }
 
 /* What comes next looks in from below, so that nobody has to guess that there is more. */
@@ -1289,10 +1293,17 @@ kbd {
   padding: 0.75rem;
 }
 
+/*
+ * A layer of its own that has room for the outline of a marked button. What Safari
+ * draws outside of one can stay on the screen after it has faded.
+ */
 .actions,
 .resistance-row {
   display: flex;
   gap: 0.5rem;
+  margin: -0.5rem;
+  padding: 0.5rem;
+  will-change: opacity;
 }
 
 .resistance-row {
@@ -1336,6 +1347,10 @@ kbd {
   transition:
     opacity 500ms linear,
     visibility 0s 500ms;
+}
+
+[data-resting] .ride :is(.actions, .resistance-row) * {
+  outline: none;
 }
 
 [data-resting] body {

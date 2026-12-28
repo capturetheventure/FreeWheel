@@ -59,7 +59,11 @@ function useRest(lost: boolean): void {
   missing.current = lost;
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const stopListening = rest.onChange((resting) => root.toggleAttribute('data-resting', resting));
+    const stopListening = rest.onChange((resting) => {
+      // First, or its outline would fade as well. Safari leaves some of that behind.
+      if (resting && isMarked()) unmark();
+      root.toggleAttribute('data-resting', resting);
+    });
     forgetSteering(); // what was marked before the ride is no longer there
     rest.begin();
     let pressed = false;
@@ -93,7 +97,6 @@ function useRest(lost: boolean): void {
       const marked = isMarked();
       const held = pressed || view.current.keepButtons === true || needsRider(model.state);
       rest.update(TICK_MS, { held: held || missing.current || loading.shown?.state === 'failed', marked });
-      if (rest.resting && marked) unmark();
     }, TICK_MS);
     const listeners = [
       ...[['pointermove', wake], ['wheel', wake], ['pointerdown', down], ['pointerup', up]],
