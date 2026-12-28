@@ -1027,7 +1027,8 @@ Only windows of the page that the app itself serves get it: right after they con
 
 `problem` is about this computer, not about one device. The bridge looks again every
 few seconds while no ride is on. With `closing`, a ride that was on has been saved, and
-its `session.summary` came before.
+its `session.summary` came before. It also comes without an `app.quit`: the app has a small
+window of its own that can quit it, and it quits by itself when nobody is there any more.
 
 ### `app.quit` — C→B
 

@@ -5,6 +5,12 @@ What a rider would notice, newest first. The format follows
 
 ## Unreleased
 
+- The Linux app has a small window that shows that it runs, also when the page is closed. It
+  opens the page again and quits FreeWheel; during a ride it asks first.
+- With the page closed and no ride on, the Linux app quits after two minutes instead of half
+  an hour, and lets go of the trainer. The small window says so beforehand.
+- A ride that nobody rides any more, with the page closed, is saved after a quarter of an hour,
+  and the Linux app quits. Before, it stayed on for ever.
 - While riding, the frame round a button marked with the remote goes away with the button.
   In Safari it could stay.
 - After a ride, the finish picture reaches the edge of the window, also with a mouse.

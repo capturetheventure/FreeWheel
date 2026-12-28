@@ -45,13 +45,22 @@ To see whether the download is complete, compare it with the `.sha256` file besi
 
 ### Quit it
 
-Press **Quit FreeWheel** at the top of the start screen, or **Save ride and quit FreeWheel**
-when you finish a ride. The trainer is set flat and let go of.
+While FreeWheel runs, a **small window** says so. Close it, or press **Quit** there, and
+FreeWheel quits. During a ride it asks first whether to save the ride and quit, or to keep
+riding. On the page, **Quit FreeWheel** at the top of the start screen does the same, and so
+does **Save ride and quit FreeWheel** when you finish a ride. The trainer is set flat and let
+go of.
 
-**Closing the tab doesn't quit it**, so a ride goes on if that happens by accident. Open
-the file again, and the page is back. If you forget about it, it quits by itself after half
-an hour without a page, a ride or a press on a [remote](BIKECONTROL.md). Logging out and shutting down end it
-properly too, and save a ride.
+**Closing the tab doesn't quit it at once**, so a ride goes on if that happens by accident.
+**Open** in the small window brings the page back, and so does opening the file again. If
+nobody does, FreeWheel quits by itself and lets go of the trainer:
+
+- **without a ride**, two minutes after the page was closed or a button on a
+  [remote](BIKECONTROL.md) was pressed last. The small window says so beforehand;
+- **during a ride**, once nobody has pedalled or pressed a button for a quarter of an hour. The
+  ride is saved. As long as you pedal, it goes on.
+
+Logging out and shutting down end it properly too, and save a ride.
 
 ### Update and remove it
 
@@ -74,6 +83,7 @@ Folders whose names start with a dot are hidden; `Ctrl+H` shows them.
 | Nothing happens, or a text editor or an archive program opens | It isn't allowed to run yet: step 2 above |
 | Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.0-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
 | It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
+| There is no small window | It needs GTK 3, which comes with nearly every desktop (package `libgtk-3-0` or `gtk3`). FreeWheel works without it: quit it on the page |
 | *FreeWheel needs port 8765* | Another program uses it. Close that, or restart the computer |
 | The page says something about Bluetooth | It says what to do, and notices by itself when it is done. FreeWheel needs BlueZ 5.55 or newer, which all the systems above have |
 
