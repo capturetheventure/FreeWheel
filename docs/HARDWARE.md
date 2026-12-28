@@ -17,12 +17,14 @@ choices on this computer.
 
 | Device | As | On |
 | ------ | -- | -- |
-| Van Rysel D500V2 | Trainer, with its power and cadence, on a first short ride | macOS |
+| Van Rysel D500V2 | Trainer, with its power and cadence, on two short rides | macOS |
 | Google Pixel Watch | Heart rate | macOS |
+| CYCPLUS C3 | Cadence, in place of the trainer's | macOS |
 | Zwift Click, through the BikeControl app | Shifter, see [BIKECONTROL.md](BIKECONTROL.md) | macOS |
 
-That is all, and the trainer hasn't been ridden since FreeWheel learned to tell trainers
-apart as described below. Windows and Linux use the same code on top of another Bluetooth
+That is all. Since FreeWheel learned to tell trainers apart as described below, the trainer
+has been ridden for five minutes, on gradients up to 6.6 % with gears and auto-pause. ERG,
+workouts and a lost connection haven't been tried on it again. Windows and Linux use the same code on top of another Bluetooth
 system and haven't been ridden on, nor has the [Linux app](INSTALL.md#the-linux-app). If something else works for you, please
 [say so](https://github.com/capturetheventure/FreeWheel/issues/new/choose).
 

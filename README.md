@@ -82,10 +82,10 @@ about routes, landscapes, riders and workouts in [docs/RIDING.md](docs/RIDING.md
 
 | | |
 | --- | --- |
-| Trainer | One: a Van Rysel D500V2. Gradient, ERG and gears worked on a first short ride. The code that controls trainers has changed since, and hasn't been ridden with yet. Others that speak FTMS should work, but nobody has tried: see [which hardware works](docs/HARDWARE.md) |
-| Heart rate | One: a Google Pixel Watch. Other sensors have only been simulated |
+| Trainer | One: a Van Rysel D500V2, on two short rides. With this version: gradient up to 6.6 %, gears and auto-pause. ERG worked with an earlier one and hasn't been ridden since. Others that speak FTMS should work, but nobody has tried: see [which hardware works](docs/HARDWARE.md) |
+| Heart rate, cadence | A Google Pixel Watch and a CYCPLUS C3. Other sensors have only been simulated |
 | Remote | A Zwift Click, through BikeControl on the same Mac |
-| macOS | Ridden on, with Apple silicon |
+| macOS | Ridden on, with Apple silicon and Safari |
 | Windows, Linux | All automated tests run there, and those of the Linux app. **Nobody has ridden on them** |
 | Long rides, steep climbs | Not yet on a real trainer |
 | Your own GPX files | Only with tracks made in code, awkward ones among them. No real recording has been tried: see [what happens to yours](docs/RIDING.md#your-own-gpx-files) |

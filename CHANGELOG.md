@@ -3,6 +3,12 @@
 What a rider would notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- While riding, the frame round a button marked with the remote goes away with the button.
+  In Safari it could stay.
+- After a ride, the finish picture reaches the edge of the window, also with a mouse.
+
 ## 0.1.0 - 2026-12-28
 
 The first release:
