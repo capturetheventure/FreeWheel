@@ -1,5 +1,5 @@
-"""What the app has to do with the desktop: open the page, and say what is wrong when
-there is no page to say it on.
+"""What the app has to do with the desktop: open the page, its small window, and say what
+is wrong when there is no page to say it on.
 
 Only Linux has its own ways here. The other systems get theirs with their apps.
 """
@@ -12,8 +12,11 @@ import shutil
 import subprocess
 import sys
 import webbrowser
+from pathlib import Path
 
 import structlog
+
+from bridge.app_window import AppWindow
 
 log = structlog.get_logger(__name__)
 
@@ -27,6 +30,13 @@ _BROWSERS = ("firefox", "google-chrome", "chromium", "chromium-browser", "brave-
 # What the package sets for itself. A program we start must not take it for its own:
 # a browser would think that it is the AppImage.
 _OURS = ("APPDIR", "APPIMAGE", "ARGV0", "OWD")
+
+# The desktop's permission to come to the front, for what was opened. That is the page:
+# the browser is to have it, and not the small window.
+_TO_THE_FRONT = ("DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN")
+
+# Where a package puts it.
+_ICON = Path(sys.prefix) / "share" / "freewheel" / "icon.png"
 
 
 def forget_the_package() -> None:
@@ -46,6 +56,17 @@ def open_page(address: str) -> bool:
     commands = [["xdg-open", address], ["gio", "open", address]]
     commands += [[browser, address] for browser in _BROWSERS]
     return any(_works(command, OPENED_AFTER_S) for command in commands)
+
+
+def window() -> AppWindow | None:
+    """The app's small window, not shown yet. None if there can't be one here."""
+    if sys.platform != "linux" or not _has_display():
+        return None
+    command = [sys.executable, "-I", "-X", "utf8", "-m", "bridge.window_gtk"]
+    if _ICON.is_file():
+        command.append(str(_ICON))
+    env = {name: value for name, value in os.environ.items() if name not in _TO_THE_FRONT}
+    return AppWindow(command, env)
 
 
 def tell(title: str, text: str) -> bool:

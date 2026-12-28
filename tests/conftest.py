@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from bridge import server
+from bridge import desktop, server
 
 
 @pytest.fixture(autouse=True)
@@ -49,3 +49,20 @@ def quick_telemetry(monkeypatch, request):
     if request.node.get_closest_marker("real_rate") is None:
         monkeypatch.setattr(server, "BROADCAST_PERIOD_S", 0.01)
         monkeypatch.setattr(server, "STATE_PERIOD_S", 0.01)
+
+
+@pytest.fixture
+def page_dir(tmp_path):
+    folder = tmp_path / "page"
+    folder.mkdir()
+    (folder / "index.html").write_text("<html><head></head></html>")
+    return folder
+
+
+@pytest.fixture
+def said(monkeypatch):
+    """What the app shows, instead of a browser and dialogs of this computer's."""
+    seen = []
+    monkeypatch.setattr(desktop, "open_page", lambda address: seen.append(address) or True)
+    monkeypatch.setattr(desktop, "tell", lambda *words: seen.append(words) or True)
+    return seen

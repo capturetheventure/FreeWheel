@@ -1,5 +1,6 @@
-"""FreeWheel as an app: opened once or twice, quit from its page, forgotten, and what it
-says when something is wrong. The packed file itself is tested in `apps/linux/`."""
+"""FreeWheel as an app: opened once or twice, quit from its page, and what it
+says when something is wrong. Its small window, and what happens when nobody is there, is in
+`test_app_window.py`. The packed file itself is tested in `apps/linux/`."""
 
 from __future__ import annotations
 
@@ -24,62 +25,10 @@ from bridge.app_log import LogFile, default_log_path
 from bridge.bluetooth_check import NO_ADAPTER, NOT_RUNNING, OFF, _adapters
 from bridge.devices import DeviceManager
 from bridge.page import Page
-from sensors.sim import SimulatedRider
-from tests.test_server import _free_port, _msg, _next_of_type, _wait_until_listening
+from tests.app_helpers import START, running, state_of, window
+from tests.test_server import _free_port, _msg, _next_of_type
 
-START = _msg("session.start", {"rider_mass_kg": 78.0, "bike_mass_kg": 8.5})
-
-
-@pytest.fixture
-def page_dir(tmp_path):
-    folder = tmp_path / "page"
-    folder.mkdir()
-    (folder / "index.html").write_text("<html><head></head></html>")
-    return folder
-
-
-@pytest.fixture(autouse=True)
-def said(monkeypatch):
-    """No browser and no dialog of this computer's."""
-    seen = []
-    monkeypatch.setattr(desktop, "open_page", lambda address: seen.append(address) or True)
-    monkeypatch.setattr(desktop, "tell", lambda *words: seen.append(words) or True)
-    return seen
-
-
-@asynccontextmanager
-async def running(tmp_path, page_dir, app: App | None, port=None):
-    port = port or _free_port()
-    task = asyncio.create_task(
-        server._run_bridge(
-            [],
-            "127.0.0.1",
-            port,
-            simulated_rider=SimulatedRider(1),
-            rides_dir=tmp_path / "rides",
-            page=AppPage(
-                page_dir,
-                "1.2.3",
-                open_browser=False,
-                closing=app.quitting.is_set if app else lambda: False,
-            ),
-            app=app,
-        )
-    )
-    await _wait_until_listening(f"ws://127.0.0.1:{port}")
-    try:
-        yield port, task
-    finally:
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
-
-
-def window(port: int, host: str = "127.0.0.1"):
-    return websockets.connect(f"ws://127.0.0.1:{port}", origin=f"http://{host}:{port}")
-
-
-async def _state(ws) -> dict:
-    return (await _next_of_type(ws, "app.state"))["data"]
+pytestmark = pytest.mark.usefixtures("said")
 
 
 async def _refusal(ws) -> str:
@@ -93,13 +42,13 @@ class TestQuitting:
         log_file = tmp_path / "x.log"
         async with running(tmp_path, page_dir, App("1.2.3", log_file)) as (port, task):
             async with window(port) as ws, window(port, "localhost") as other:
-                state = await _state(ws)
+                state = await state_of(ws)
                 assert (state["version"], state["log_file"]) == ("1.2.3", str(log_file))
                 assert state["closing"] is False
-                await _state(other)
+                await state_of(other)
                 await ws.send(_msg("app.quit", {}))
-                assert (await _state(ws))["closing"] is True
-                assert (await _state(other))["closing"] is True
+                assert (await state_of(ws))["closing"] is True
+                assert (await state_of(other))["closing"] is True
             await asyncio.wait_for(task, 5)  # ends by itself, and not with an error
 
     async def test_a_ride_is_asked_about_and_then_saved(self, tmp_path, page_dir):
@@ -114,7 +63,7 @@ class TestQuitting:
                 await ws.send(_msg("app.quit", {"end_ride": True}))
                 summary = await _next_of_type(ws, "session.summary")
                 assert summary["data"]["file_path"].endswith(".fit")
-                assert (await _state(ws))["closing"] is True
+                assert (await state_of(ws))["closing"] is True
             await asyncio.wait_for(task, 5)
         assert [p.suffix for p in (tmp_path / "rides").iterdir() if p.suffix != ".json"] == [".fit"]
 
@@ -131,26 +80,6 @@ class TestQuitting:
         async with running(tmp_path, page_dir, None) as (port, _), window(port) as ws:
             await ws.send(_msg("app.quit", {}))
             assert "isn't an app" in await _refusal(ws)
-
-
-async def test_stops_when_forgotten_but_not_during_a_ride(tmp_path, page_dir, monkeypatch):
-    monkeypatch.setattr(app_desk, "CHECK_S", 0.02)
-    async with running(tmp_path, page_dir, App("1")) as (port, task):
-        async with window(port) as ws:
-            # Only now: on Windows it can take seconds until somebody is here.
-            monkeypatch.setattr(app_desk, "IDLE_LIMIT_S", 0.3)
-            await ws.send(START)
-            await _next_of_type(
-                ws, "telemetry.state", where=lambda d: d["session_state"] == "riding"
-            )
-        await asyncio.sleep(0.6)
-        assert not task.done()  # the tab is closed, the ride goes on
-        async with window(port) as ws:
-            await ws.send(_msg("session.stop", {"save": False}))
-            await _next_of_type(ws, "session.summary")
-            await asyncio.sleep(0.6)
-            assert not task.done()  # somebody is looking
-        await asyncio.wait_for(task, 5)
 
 
 async def test_a_shutdown_right_after_quitting_lets_it_finish(monkeypatch):
@@ -178,21 +107,6 @@ async def test_a_shutdown_right_after_quitting_lets_it_finish(monkeypatch):
     stops[0]("shutting down")
     await asyncio.wait_for(task, 5)
     assert done == [True]
-
-
-async def test_a_press_on_the_remote_counts_as_somebody():
-    now = [0.0]
-    desk = app_desk.AppDesk(
-        App("1"), 1, lambda: "not_started", clock_ms=lambda: 0, clock=lambda: now[0]
-    )
-    for _ in range(3):
-        now[0] += app_desk.IDLE_LIMIT_S - 1
-        desk.remote_pressed()
-        desk.stop_if_forgotten()
-    assert not desk.quitting.is_set()
-    now[0] += app_desk.IDLE_LIMIT_S  # still connected, for all we know
-    desk.stop_if_forgotten()
-    assert desk.quitting.is_set()
 
 
 async def test_says_what_is_wrong_with_bluetooth_until_it_isnt(tmp_path, page_dir, monkeypatch):

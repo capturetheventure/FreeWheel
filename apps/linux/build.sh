@@ -94,6 +94,7 @@ icons=$app/usr/share/icons/hicolor
 mkdir -p "$icons"/{256x256,scalable}/apps
 "$python/bin/python$short" -I apps/icon.py svg "$icons/scalable/apps/freewheel.svg"
 "$python/bin/python$short" -I apps/icon.py png "$icons/256x256/apps/freewheel.png" 256
+cp "$icons/256x256/apps/freewheel.png" "$python/share/freewheel/icon.png"  # for its window
 cp "$icons/256x256/apps/freewheel.png" "$app/freewheel.png"
 cp "$icons/256x256/apps/freewheel.png" "$app/.DirIcon"
 

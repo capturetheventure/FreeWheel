@@ -48,6 +48,7 @@ import time
 from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from contextlib import suppress
 from dataclasses import replace
+from http import HTTPStatus
 from ipaddress import ip_address
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -61,7 +62,7 @@ from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Request, Response
 
 from bridge.app_desk import App, AppDesk
-from bridge.autopause import AutoPause
+from bridge.autopause import STOPPED_RPM, STOPPED_W, AutoPause
 from bridge.awake import Hold, KeepAwake, hold_for_this_system
 from bridge.devices import DeviceManager, DeviceRequestError
 from bridge.logind import end_of_session
@@ -750,8 +751,8 @@ async def _run_bridge(
     one to start with, None for a free ride; clients can switch to those in
     `routes`.
     `page` is the web client to serve on the same port, `hold` what keeps the
-    computer awake during a ride. As an `app` it can be quit from its page, and stops
-    by itself when it was forgotten. `listener` is a socket that already listens on
+    computer awake during a ride. As an `app` it can be quit from its page and its
+    small window, and stops by itself when it was forgotten. `listener` is a socket that already listens on
     `host` and `port`."""
     if fleet is not None:
         pairings = []
@@ -851,10 +852,16 @@ async def _run_bridge(
     def remote_state() -> RemoteStateData:
         return RemoteStateData(state="off") if link is None else link.snapshot()
 
+    def pedalling() -> bool:
+        """The least sign of it: this is about ending a ride that nobody rides."""
+        power_w, cadence_rpm = state.effort(time.monotonic())
+        return (power_w or 0) >= STOPPED_W or cadence_rpm >= STOPPED_RPM
+
     app_desk = app and AppDesk(
         app,
         port,
         lambda: session.state,
+        pedalling,
         clock_ms=_now_ms,
     )
 
@@ -919,7 +926,13 @@ async def _run_bridge(
             )
 
     def serve_page(_ws: ServerConnection, request: Request) -> Response | None:
-        return None if page is None else page.respond(request, extra_origins)
+        if page is None:
+            return None
+        response = page.respond(request, extra_origins)
+        asked_for = response is not None and response.status_code == HTTPStatus.OK
+        if asked_for and app_desk is not None and request.path.partition("?")[0] == "/":
+            app_desk.page_asked_for()
+        return response
 
     async with serve(
         handler,
@@ -951,6 +964,9 @@ async def _run_bridge(
             background.append(asyncio.create_task(link.run(), name="remote"))
         if app_desk is not None:
             background.append(asyncio.create_task(app_desk.run(), name="app"))
+        window: asyncio.Task | None = None
+        if app is not None and app.window is not None:
+            window = asyncio.create_task(app.window.run(app_desk.window_says), name="window")
         if hold is not None:
             awake = KeepAwake(hold, lambda: session.state)
             background.append(asyncio.create_task(awake.run(), name="keep-awake"))
@@ -982,7 +998,13 @@ async def _run_bridge(
             for t in background:
                 t.cancel()
             await asyncio.gather(*background, return_exceptions=True)
-            await manager.close()
+            try:
+                await manager.close()
+            finally:
+                # Last, so that somebody who waits sees that it isn't done yet.
+                if window is not None:
+                    window.cancel()
+                    await asyncio.gather(window, return_exceptions=True)
 
 
 def _warn_if_open(addresses: list[str]) -> None:

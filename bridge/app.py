@@ -4,7 +4,9 @@ The bridge and the page, as `freewheel` starts them (`bridge.page`), and what on
 terminal did there:
 
 - The browser opens by itself. Opening the app again brings the page up again.
-- The page quits it, or it stops by itself once it was forgotten (`bridge.app_desk`).
+- A small window says that it runs, also when the page is closed (`bridge.app_window`).
+- The page or that window quits it, or it stops by itself once it was forgotten
+  (`bridge.app_desk`).
 - What goes wrong is shown on the page. If there is none yet, in a dialog.
 - The log goes to a file.
 
@@ -35,6 +37,7 @@ from websockets.http11 import Request, Response
 from bridge import desktop, server
 from bridge.app_desk import App
 from bridge.app_log import LogFile, default_log_path
+from bridge.app_window import AppWindow
 from bridge.bluetooth_check import check_for_this_system
 from bridge.page import Page
 
@@ -51,6 +54,10 @@ CLOSING_ANSWER_S = 1.0
 # Letting go of the trainer can take a while if it doesn't answer.
 CLOSING_S = 30.0
 
+# The page comes after the small window, so that it ends up in front of it. It doesn't wait
+# longer than this for a window that is slow.
+WINDOW_FIRST_S = 1.5
+
 _FREEWHEEL = re.compile(rb'<meta name="freewheel-bridge"')
 _CLOSING = b'\n    <meta name="freewheel-closing" content="yes" />'
 
@@ -63,10 +70,12 @@ class AppPage(Page):
         *,
         open_browser: bool = True,
         closing: Callable[[], bool] = lambda: False,
+        window: AppWindow | None = None,
     ) -> None:
         mark = f'\n    <meta name="freewheel-app" content="{app_version}" />'
         super().__init__(folder, open_browser=open_browser, marks=mark.encode())
         self._closing = closing
+        self._window = window
 
     def respond(self, request: Request, extra_origins: tuple[str, ...] = ()) -> Response | None:
         if self._closing() and not self._marks.endswith(_CLOSING):
@@ -76,7 +85,12 @@ class AppPage(Page):
     def announce(self, port: int) -> None:
         if self._open_browser:
             # The bridge goes on meanwhile: the browser is about to ask it for the page.
-            threading.Thread(target=show_page, args=(port,), daemon=True).start()
+            threading.Thread(target=self._show, args=(port,), daemon=True).start()
+
+    def _show(self, port: int) -> None:
+        if self._window is not None:
+            self._window.settled.wait(WINDOW_FIRST_S)
+        show_page(port)
 
 
 def show_page(port: int) -> None:
@@ -140,13 +154,16 @@ def listen(host: str, port: int) -> socket.socket | None:
 
 @click.command(params=list(server.main.params))
 @click.option("--no-open", is_flag=True, help="Don't open the page in the browser.")
+@click.option("--no-window", is_flag=True, help="Don't show the small window.")
 @click.option(
     "--page-dir",
     type=click.Path(file_okay=False, path_type=Path),
     default=PAGE_DIR,
     help="The built page.",
 )
-def run(no_open: bool, page_dir: Path, host: str, port: int, **options: Any) -> None:
+def run(
+    no_open: bool, no_window: bool, page_dir: Path, host: str, port: int, **options: Any
+) -> None:
     """Run FreeWheel as an app."""
     if not (page_dir / "index.html").is_file():
         raise click.ClickException(
@@ -162,12 +179,22 @@ def run(no_open: bool, page_dir: Path, host: str, port: int, **options: Any) -> 
 
     app_version = version("freewheel")
     log_file = sys.stderr.path if isinstance(sys.stderr, LogFile) else None
+    window = None if no_window else desktop.window()
     app = App(
         version=app_version,
         log_file=log_file,
         check=None if options["simulate"] else check_for_this_system(),
+        window=window,
+        # Can take some seconds, in which the bridge goes on.
+        open_page=lambda: threading.Thread(target=show_page, args=(port,), daemon=True).start(),
     )
-    page = AppPage(page_dir, app_version, open_browser=not no_open, closing=app.quitting.is_set)
+    page = AppPage(
+        page_dir,
+        app_version,
+        open_browser=not no_open,
+        closing=app.quitting.is_set,
+        window=window,
+    )
     with listener:
         server.main.callback(**options, host=host, port=port, page=page, app=app, listener=listener)
 
