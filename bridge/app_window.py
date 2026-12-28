@@ -31,6 +31,8 @@ log = structlog.get_logger(__name__)
 MAX_WAITING_BYTES = 64 * 1024
 # What was killed is gone at once, unless the computer has other worries.
 GONE_WITHIN_S = 1.0
+# Nobody presses faster. One that never stops talking has to wait, and not the ride.
+HEARD_EVERY_S = 0.05
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,7 @@ class AppWindow:
                 self._send(self._view)
             async for line in self._process.stdout:
                 self._hear(line.decode(errors="replace").strip(), heard)
+                await asyncio.sleep(HEARD_EVERY_S)
             log.info("window_gone")
         except (OSError, ValueError) as e:  # can't be started; says something endless
             log.warning("window_failed", error=str(e))
@@ -91,7 +94,7 @@ class AppWindow:
             try:
                 heard(word)
             except Exception:
-                log.exception("window_button_failed", button=word)
+                log.exception("window_button_failed", button=word[:40])
 
     def _send(self, view: WindowView) -> None:
         if self._process is None or self._process.stdin.is_closing():
@@ -111,4 +114,5 @@ class AppWindow:
         self._kill()
         with suppress(TimeoutError):
             async with asyncio.timeout(GONE_WITHIN_S):
-                await self._process.wait()
+                # Not `wait`: what it still had to say would keep its pipe open.
+                await self._process.communicate()
