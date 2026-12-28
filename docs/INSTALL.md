@@ -15,14 +15,15 @@ of a hosted page) needs no trainer.
 One file with everything in it, for PCs with an Intel or AMD processor (x86-64). You need
 nothing else but a browser, Firefox or Chrome for example, and Bluetooth.
 
-> **Nobody has ridden with it yet.** It is tested automatically on Ubuntu 22.04, 24.04 and
-> 26.04, Debian 12 and Fedora 44, with a simulated trainer and a stand-in for Linux's
-> Bluetooth, shutdown and logout. Only on Ubuntu 24.04 did the file open itself as it does
-> with a double click; the other systems were tried without FUSE (see the end of this
-> section). On 24.04 the page also opened in Chrome and Firefox and drew the 3D world with
-> WebGL 2, but slowly and without a graphics card: how it runs on a real one, or with
-> WebGPU, isn't known. No person has tried the steps below on a real desktop. If one of
-> them doesn't work, please
+> **It is young.** One person has opened it on their own computers, and as far as we know
+> nobody has ridden with it. On a laptop with a Ryzen 5 5500U it ran, in Chromium and in
+> Firefox, with WebGL 2. On one with a Ryzen 2200 it didn't work, and we don't know yet why.
+>
+> Beyond that it is tested automatically on Ubuntu 22.04, 24.04 and 26.04, Debian 12 and
+> Fedora 44, with a simulated trainer and a stand-in for Linux's Bluetooth, shutdown and
+> logout. Only on Ubuntu 24.04 did the file open itself there as it does with a double click;
+> the other systems were tried without FUSE (see the end of this section). If something
+> doesn't work for you, please
 > [say so](https://github.com/capturetheventure/FreeWheel/issues/new/choose).
 
 ### Get it and open it
@@ -81,7 +82,7 @@ Folders whose names start with a dot are hidden; `Ctrl+H` shows them.
 | | |
 | --- | --- |
 | Nothing happens, or a text editor or an archive program opens | It isn't allowed to run yet: step 2 above |
-| Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.0-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
+| Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.1-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
 | It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
 | There is no small window | It needs GTK 3, which comes with nearly every desktop (package `libgtk-3-0` or `gtk3`). FreeWheel works without it: quit it on the page |
 | *FreeWheel needs port 8765* | Another program uses it. Close that, or restart the computer |

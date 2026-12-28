@@ -86,7 +86,7 @@ about routes, landscapes, riders and workouts in [docs/RIDING.md](docs/RIDING.md
 | Heart rate, cadence | A Google Pixel Watch and a CYCPLUS C3. Other sensors have only been simulated |
 | Remote | A Zwift Click, through BikeControl on the same Mac |
 | macOS | Ridden on, with Apple silicon and Safari |
-| Windows, Linux | All automated tests run there, and those of the Linux app. **Nobody has ridden on them** |
+| Windows, Linux | All automated tests run there, and those of the Linux app. One person has opened the Linux app: it ran on a Ryzen 5 5500U, and not on a Ryzen 2200. **Nobody has ridden on them** |
 | Long rides, steep climbs | Not yet on a real trainer |
 | Your own GPX files | Only with tracks made in code, awkward ones among them. No real recording has been tried: see [what happens to yours](docs/RIDING.md#your-own-gpx-files) |
 | The page on a website | Written from the browsers' documentation, not tried |
