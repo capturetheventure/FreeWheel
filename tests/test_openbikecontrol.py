@@ -64,6 +64,10 @@ class TestMessages:
             [b"\x01\x01\x01\x02\x00"],
             [b"\x02\x64\x01", b"\x01\x01\x01"],
             [b"\x01\x02\x01", b"\x02\xff\x01"],
+            # A battery level between two presses is no shift.
+            [b"\x01\x18\x01", b"\x02\x12\x01", b"\x01\x14\x01"],
+            # Shifting while the camera is being turned.
+            [b"\x01\x18\x01", b"\x01\x01\x01", b"\x01\x01\x00", b"\x01\x18\x00"],
         ],
     )
     def test_glued_messages_are_taken_apart(self, messages):

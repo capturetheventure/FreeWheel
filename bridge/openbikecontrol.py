@@ -94,7 +94,8 @@ def split_messages(chunk: bytes) -> list[bytes]:
     Several ways to cut can be possible. The right one is taken to be the one
     with the fewest messages, given that no button has ID 0 and that no message
     reports the same button twice. The second rule is what separates a press
-    from its release."""
+    from its release. A button that is neither pressed nor released is less likely
+    than a message more: that is how a battery level between two presses looks."""
     # best[i]: (cost, messages) for chunk[i:]
     best: list[tuple[int, list[bytes]]] = [(0, [])] * (len(chunk) + 1)
     for start in range(len(chunk) - 1, -1, -1):
@@ -102,7 +103,10 @@ def split_messages(chunk: bytes) -> list[bytes]:
         options = [((len(chunk) - start) * 1000, [])]
         for end in _possible_ends(chunk, start):
             cost, rest = best[end]
-            options.append((cost + 1, [chunk[start:end], *rest]))
+            message = chunk[start:end]
+            halfway = sum(state > PRESSED for state in message[2::2])
+            unlikely = 10 * halfway if message[0] == BUTTON_STATE else 0
+            options.append((cost + 1 + unlikely, [message, *rest]))
         best[start] = min(options, key=lambda option: option[0])
     return best[0][1]
 
