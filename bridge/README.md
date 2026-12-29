@@ -287,8 +287,9 @@ On a route that the rider has ridden before, an earlier ride of theirs rides alo
   only with `--simulate`.
 - **Its way comes from the FIT file** (`recording.read_track`), one value for each second of
   riding time. The file has whole seconds of the day and marks for the breaks. What was
-  ridden around a break and at the end is told from the distance and the speed, which comes
-  out right within about a tenth of a second.
+  ridden around a break and at the end is told from the distance and the speed. That is
+  right within about a tenth of a second for a pause on the move, and within a second or two
+  around a stop, where the distance says nothing.
 - **Everything is read in threads**: eight hours take about 0.1 s. If the best ride can't be
   read, the next best takes its place, and without any there is no ghost.
 
