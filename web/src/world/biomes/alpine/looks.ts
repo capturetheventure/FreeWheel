@@ -32,7 +32,7 @@ export const ALPINE_LOOKS: Record<LookName, Look> = {
     film: {
       ...LOOKS.golden.film,
       contrast: 1.16,
-      saturation: 1.12,
+      saturation: 1.03,
     },
     air: { ambient: 2.5, mist: 0.000012, mistHeight: 120, shafts: 0.0003, forward: 0.85, dust: 0.2, bank: { from: 290, to: 380, cover: 0.24, density: 0.0035 } },
   },

@@ -17,7 +17,7 @@ export const COAST_LOOKS: Record<LookName, Look> = {
     ...LOOKS.golden,
     sun: { elevationDeg: 4.5, bearingDeg: 275.625 },
     exposure: 2.2,
-    film: { ...LOOKS.golden.film, saturation: 1.05, olive: 0.2 },
+    film: { ...LOOKS.golden.film, saturation: 1, olive: 0.2 },
     air: { ambient: 2, mist: 0, mistHeight: 60, shafts: 0.0005, forward: 0.85, dust: 0.15 },
   },
   morning: {
