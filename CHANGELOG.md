@@ -3,6 +3,15 @@
 What a rider would notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- The easiest gears are much easier: in gear 1 a climb of 12 % takes a third of what it did, and
+  the old first gear is about gear 4 now. There are still 24, rides still start in gear 12, and
+  from there upwards nothing has changed.
+- Auto-pause leaves you alone while you roll down a hill, also with ERG on, and in the run-out
+  as long as you are faster than 30 km/h. Only in a workout with a target it still pauses.
+- Wind and tyres are much calmer in descents. At a touring pace they sound as before.
+
 ## 0.1.2 - 2026-12-29
 
 - Climbs and laps are timed: see your best time at the foot, how far ahead or behind you are on
