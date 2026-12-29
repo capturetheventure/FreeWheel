@@ -25,6 +25,10 @@ export const SLOT_NAMES: Record<DeviceRole, string> = { ...ROLE_NAMES, power_met
 /** What a trainer in use does anyway, so that there is nothing to choose. */
 const COMES_WITH_TRAINER: readonly DeviceRole[] = ['power_meter', 'cadence'];
 
+/** Whether a trainer doesn't bring that along. Not before it has sent something, nor if the bridge doesn't say. */
+const lacks = ({ state, measures }: DiscoveredDevice, role: DeviceRole): boolean =>
+  state === 'connected' && measures.length > 0 && !measures.includes(role === 'cadence' ? role : 'power');
+
 /** The jobs to offer for a device. What it is used as always stays switchable, even if its roles were corrected since. */
 export function offeredRoles(device: DiscoveredDevice, all: DiscoveredDevice[]): DeviceRole[] {
   const roles = [...new Set([...device.roles, ...device.active_roles])];
@@ -33,7 +37,10 @@ export function offeredRoles(device: DiscoveredDevice, all: DiscoveredDevice[]):
     (role) =>
       !COMES_WITH_TRAINER.includes(role) ||
       device.active_roles.includes(role) ||
-      currentHolder(all, device, role) !== null,
+      currentHolder(all, device, role) !== null ||
+      // Some send it only when they are asked as a sensor.
+      lacks(device, role) ||
+      device.quiet,
   );
 }
 
@@ -102,16 +109,10 @@ export function describeSlots(
     }
     // The bridge falls back to the trainer's own figures for these two.
     if (trainer && (role === 'power_meter' || role === 'cadence')) {
-      const { state, measures } = trainer;
-      // Not before it has sent something, nor if the bridge doesn't say.
-      const lacking =
-        state === 'connected' &&
-        measures.length > 0 &&
-        !measures.includes(role === 'cadence' ? role : 'power');
-      if (lacking) {
+      if (lacks(trainer, role)) {
         return { role, device: null, who: 'Not from this trainer', status: '', tone: 'none' };
       }
-      const reading = state === 'connected' ? readingFor(role, telemetry) : null;
+      const reading = trainer.state === 'connected' ? readingFor(role, telemetry) : null;
       return {
         role,
         device: null,

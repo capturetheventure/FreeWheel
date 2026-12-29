@@ -167,6 +167,17 @@ it('offers no jobs that a trainer in use does anyway', () => {
   expect(offeredRoles(both, [both])).toEqual(['trainer', 'power_meter']);
 });
 
+it('offers what a trainer in use turns out not to send as the trainer', () => {
+  const used = device({ roles: ['trainer', 'power_meter', 'cadence'], active_roles: ['trainer'], state: 'connected' });
+  expect(offeredRoles(used, [used])).toEqual(['trainer']); // nothing heard yet
+  const noPower = device({ ...used, measures: ['cadence'] });
+  expect(offeredRoles(noPower, [noPower])).toEqual(['trainer', 'power_meter']);
+  const all = device({ ...used, measures: ['power', 'cadence'] });
+  expect(offeredRoles(all, [all])).toEqual(['trainer']);
+  const silent = device({ ...used, quiet: true });
+  expect(offeredRoles(silent, [silent])).toEqual(used.roles);
+});
+
 it('tells the power of a trainer from a power meter', () => {
   const both = device({ roles: ['trainer', 'power_meter'] });
   expect(jobName(both, 'power_meter')).toBe('Power only');
