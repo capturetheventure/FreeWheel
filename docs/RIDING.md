@@ -76,8 +76,8 @@ Everything that can be set is in one place, **Settings** (`V` or `O`): how ridin
 of day, graphics and sound, and the camera. During a ride it opens with what is changed most then.
 
 Each route starts in the light of its picture: Ember Dome at sunset, Cuttlebone Coast on a clear
-afternoon. Choose a time of day in the settings and it holds for all routes, until you go back to
-**By route**.
+afternoon. Routes you add yourself start in the afternoon. Choose a time of day in the settings
+and it holds for all routes, until you go back to **By route**.
 
 ## Riders
 
