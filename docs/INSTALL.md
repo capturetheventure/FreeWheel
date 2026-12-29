@@ -15,9 +15,9 @@ of a hosted page) needs no trainer.
 One file with everything in it, for PCs with an Intel or AMD processor (x86-64). You need
 nothing else but a browser, Firefox or Chrome for example, and Bluetooth.
 
-> **It is young.** One person has opened it on their own computers, and as far as we know
-> nobody has ridden with it. On a computer with a Ryzen 5 5500U it ran, in Chromium and in
-> Firefox, with WebGL 2. On one with a Ryzen 2200 it didn't work, and we don't know yet why.
+> **It is young.** One person rides with it: 35 km so far, on Ubuntu 26.04 and a computer with
+> a Ryzen 5 5500U, in Firefox. On another one with a Ryzen 2200 it didn't work, and we don't
+> know yet why.
 >
 > Beyond that it is tested automatically on Ubuntu 22.04, 24.04 and 26.04, Debian 12 and
 > Fedora 44, with a simulated trainer and a stand-in for Linux's Bluetooth, shutdown and

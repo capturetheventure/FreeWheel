@@ -18,14 +18,18 @@ choices on this computer.
 | Device | As | On |
 | ------ | -- | -- |
 | Van Rysel D500V2 | Trainer, with its power and cadence, on two short rides | macOS |
+| Thinkrider X2 Max, firmware V3.3.1 | Trainer, with its power, on one ride of 35 km ([report](https://github.com/capturetheventure/FreeWheel/issues/1)) | Linux |
 | Google Pixel Watch | Heart rate | macOS |
 | CYCPLUS C3 | Cadence, in place of the trainer's | macOS |
+| XOSS Arena | Cadence, in place of the trainer's | Linux |
 | Zwift Click, through the BikeControl app | Shifter, see [BIKECONTROL.md](BIKECONTROL.md) | macOS |
 
-That is all. Since FreeWheel learned to tell trainers apart as described below, the trainer
+That is all. Since FreeWheel learned to tell trainers apart as described below, the Van Rysel
 has been ridden for five minutes, on gradients up to 6.6 % with gears and auto-pause. ERG,
-workouts and a lost connection haven't been tried on it again. Windows and Linux use the same code on top of another Bluetooth
-system and haven't been ridden on, nor has the [Linux app](INSTALL.md#the-linux-app). If something else works for you, please
+workouts and a lost connection haven't been tried on it again. The Thinkrider's ride was on a
+nearly level route: gradient, power and pairing again worked, and gears, ERG and a lost
+connection weren't tried. Windows uses the same code on top of another Bluetooth system and
+hasn't been ridden on. If something else works for you, please
 [say so](https://github.com/capturetheventure/FreeWheel/issues/new/choose).
 
 ## What should work
@@ -47,7 +51,8 @@ The ride itself is the same with all of them: speed comes from your power, your 
 and the road. The devices panel says which of these your trainer is.
 
 A trainer with only the **Cycling Power** service, or a bike with a power meter, works
-as *Power meter*, like the last row.
+as *Power meter*, like the last row. A trainer that something else controls can be used for its
+power alone: *Power only*.
 
 FreeWheel copes with trainers that (all simulated):
 

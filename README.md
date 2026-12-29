@@ -82,11 +82,12 @@ about routes, landscapes, riders and workouts in [docs/RIDING.md](docs/RIDING.md
 
 | | |
 | --- | --- |
-| Trainer | One: a Van Rysel D500V2, on two short rides. With this version: gradient up to 6.6 %, gears and auto-pause. ERG worked with an earlier one and hasn't been ridden since. Others that speak FTMS should work, but nobody has tried: see [which hardware works](docs/HARDWARE.md) |
+| Trainer | Two. A Thinkrider X2 Max, on 35 km without gears or ERG. A Van Rysel D500V2, on two short rides; with this version: gradient up to 6.6 %, gears and auto-pause. ERG worked with an earlier one and hasn't been ridden since. Others that speak FTMS should work, but nobody has tried: see [which hardware works](docs/HARDWARE.md) |
 | Heart rate, cadence | A Google Pixel Watch and a CYCPLUS C3. Other sensors have only been simulated |
 | Remote | A Zwift Click, through BikeControl on the same Mac |
 | macOS | Ridden on, with Apple silicon and Safari |
-| Windows, Linux | All automated tests run there, and those of the Linux app. One person has opened the Linux app: it ran on a Ryzen 5 5500U, and not on a Ryzen 2200. **Nobody has ridden on them** |
+| Linux | One person has ridden 35 km on it, on Ubuntu 26.04 with a Ryzen 5 5500U. On a computer with a Ryzen 2200 the app didn't work. All automated tests run there, and those of the Linux app |
+| Windows | All automated tests run there. **Nobody has ridden on it** |
 | Long rides, steep climbs | Not yet on a real trainer |
 | Your own GPX files | Only with tracks made in code, awkward ones among them. No real recording has been tried: see [what happens to yours](docs/RIDING.md#your-own-gpx-files) |
 | The page on a website | Written from the browsers' documentation, not tried |

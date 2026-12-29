@@ -3,6 +3,16 @@
 What a rider would notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+- In the outback and on the coast the rider keeps to the left, and the signs stand there too.
+- Rides on FreeWheel's own routes show up on a map in the region the landscape is like, such as
+  the Red Centre, the coast near Esperance or the Dolomites, no longer in the Atlantic.
+- The start screen says at which power it reckons the time for a route: 70 % of your FTP, which
+  you set under *Rider*.
+- *Devices* names a trainer once, and no longer offers its power and cadence as extra jobs while
+  it is used as the trainer: they come with it.
+
 ## 0.1.1 - 2026-12-28
 
 - The Linux app has a small window that shows that it runs, also when the page is closed. It
