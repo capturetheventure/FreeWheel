@@ -8,9 +8,10 @@ as it does whenever a connection drops.
 
 **Coasting** isn't stopped. Where the road carries the rider, not pedalling is
 part of riding: on a descent, over the last metres before one, and as long as
-they are faster than anybody needs to pedal. Everywhere else a rider who stops
-pedalling only rolls out. When the trainer holds a power (ERG, a workout) nothing
-carries them, whatever the road does: the target is there to be pedalled.
+they are fast, as in the run-out. Everywhere else a rider who stops pedalling only
+rolls out. ERG makes no difference, because many leave it on for the way down. Only
+in a workout nothing carries them, whatever the road does: its clock runs, and the
+target is there to be pedalled.
 
 **Who paused it matters.** Only a pause made here ends by itself. One the rider
 asked for lasts until they resume it. Starting or resuming by hand gives them
@@ -43,18 +44,19 @@ PEDALLING_W = 20.0
 # From here on the road is steeper than what rolling and slow air take away.
 DESCENT_PCT = -1.0
 AHEAD_S = 5.0
-FAST_MPS = 40 / 3.6
+FAST_MPS = 30 / 3.6
 ROLLING_MPS = 1.0
 
 
 class AutoPause:
     def __init__(
-        self, state: FusedState, session: RideSession, holds_power: Callable[[], bool]
+        self, state: FusedState, session: RideSession, has_target: Callable[[], bool]
     ) -> None:
+        """`has_target`: a workout says what to pedal right now."""
         self.enabled = True
         self._state = state
         self._session = session
-        self._holds_power = holds_power
+        self._has_target = has_target
         self._was_riding = False
         self._not_before = 0.0
         self._stopped_since: float | None = None
@@ -91,7 +93,7 @@ class AutoPause:
 
     def _carried(self) -> bool:
         speed_mps = self._state.speed_mps
-        if self._holds_power() or speed_mps < ROLLING_MPS:
+        if self._has_target() or speed_mps < ROLLING_MPS:
             return False
         if speed_mps > FAST_MPS:
             return True

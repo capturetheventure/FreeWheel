@@ -623,8 +623,8 @@ the values above.
 - **Auto-pause** comes after about ten seconds with neither cadence nor power, and
   not in the first ten seconds after `session.start` or `session.resume`. A rider the
   road carries isn't stopped: on a descent of 1 % or more, just before one, or
-  faster than 40 km/h. In `erg` and in a workout's segments with a target that makes
-  no difference. A trainer that says nothing at all doesn't pause the ride.
+  faster than 30 km/h, in `erg` too. Only in a workout's segments with a target that
+  makes no difference. A trainer that says nothing at all doesn't pause the ride.
 - **It is a pause like any other**, with `auto_paused` true in `telemetry.state`: the
   trainer is flat and a workout waits. Only this one ends by itself, after a second of
   pedalling. `session.resume` ends it at once, `session.pause` turns it into the

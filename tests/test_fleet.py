@@ -80,7 +80,7 @@ class Bench:
         self.control.on_overruled = self._count_overruled
         self.driver = TrainerDriver(self.state, self.control, ride=lambda: self.session.state)
         self.rider.road = SimulatedRoad(self.state, self.driver)
-        self.auto = AutoPause(self.state, self.session, lambda: self.driver.holds_power)
+        self.auto = AutoPause(self.state, self.session, lambda: False)
         self.player = WorkoutPlayer()
         self.refusals: list[str] = []
         self.powers: list[float] = []

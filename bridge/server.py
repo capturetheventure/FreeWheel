@@ -867,7 +867,7 @@ async def _run_bridge(
         publish=lambda payload: broadcast(clients, payload),
         clock_ms=_now_ms,
     )
-    auto_pause = AutoPause(state, session, lambda: trainer.holds_power)
+    auto_pause = AutoPause(state, session, lambda: workouts.has_target)
     # So that clients normally get the lists as they connect. Many or long files
     # of the rider's own shouldn't hold up the start, though.
     reading = [

@@ -237,11 +237,6 @@ class TrainerDriver:
         self._wake.set()
 
     @property
-    def holds_power(self) -> bool:
-        """ERG or a workout's target, rather than the road."""
-        return self._held_power is not None
-
-    @property
     def follows_ride(self) -> bool:
         """Whether the road, the gear and the ERG target are felt right now."""
         return self._ride() == "riding"

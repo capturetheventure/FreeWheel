@@ -31,8 +31,8 @@ class Ride:
     def __init__(self, tmp_path, route=None, *, period_s: float = 1.0) -> None:
         self.state = FusedState(route=route)
         self.session = RideSession(self.state, tmp_path)
-        self.holds_power = False
-        self.auto = AutoPause(self.state, self.session, lambda: self.holds_power)
+        self.has_target = False
+        self.auto = AutoPause(self.state, self.session, lambda: self.has_target)
         self.now = 0.0
         self.period_s = period_s
         self._due = 0.0
@@ -149,7 +149,7 @@ class TestCoasting:
         ride.run(60, 0)
         ((_, state),) = ride.changes
         assert state == "paused"
-        assert ride.state.speed_mps < 40 / 3.6
+        assert ride.state.speed_mps < 30 / 3.6
 
     def test_a_climb_doesnt_carry_anyone(self, tmp_path):
         ride = Ride(tmp_path, road((3000, 5)))
@@ -157,12 +157,21 @@ class TestCoasting:
         ride.run(STOP_S + 2, 0)
         assert ride.session.auto_paused
 
-    def test_nothing_carries_a_rider_who_is_given_a_power(self, tmp_path):
+    def test_nothing_carries_a_rider_with_a_workouts_target(self, tmp_path):
         ride = Ride(tmp_path, road((3000, -4)))
         ride.start()
-        ride.holds_power = True
+        ride.has_target = True
         ride.run(STOP_S + 2, 0)
         assert ride.session.auto_paused
+
+    def test_the_run_out_of_a_descent_is_part_of_it(self, tmp_path):
+        """Three Walls on 2026-12-29: rolling at 37 km/h, no longer pedalling."""
+        ride = Ride(tmp_path, road((300, 0), (600, -5), (400, 0), (1500, 3)))
+        ride.start()
+        while ride.state.distance_m < 1000:
+            ride.run(1, 0 if ride.state.distance_m > 320 else 200)
+        assert ride.state.speed_mps > 30 / 3.6
+        assert ride.changes == []
 
     def test_free_ride_goes_by_the_gradient_set(self, tmp_path):
         ride = Ride(tmp_path)

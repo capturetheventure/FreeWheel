@@ -74,6 +74,11 @@ class WorkoutsDesk:
     def running(self) -> bool:
         return self._player.running
 
+    @property
+    def has_target(self) -> bool:
+        """Whether it says what to pedal right now, unlike in a free part."""
+        return self._player.running and self._player.target_w is not None
+
     def why_not_start(self, ftp_w: int | None) -> str | None:
         """What keeps a ride with the chosen workout from starting, if anything."""
         if self._player.workout is not None and ftp_w is None:
