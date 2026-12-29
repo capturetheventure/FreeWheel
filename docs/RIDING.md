@@ -75,6 +75,10 @@ You can choose the landscape of any route yourself, with **More** under the rout
 Everything that can be set is in one place, **Settings** (`V` or `O`): how riding feels, the time
 of day, graphics and sound, and the camera. During a ride it opens with what is changed most then.
 
+Each route starts in the light of its picture: Ember Dome at sunset, Cuttlebone Coast on a clear
+afternoon. Choose a time of day in the settings and it holds for all routes, until you go back to
+**By route**.
+
 ## Riders
 
 Everybody who rides here has a name, weight, bike weight, FTP, height and kit of their own,

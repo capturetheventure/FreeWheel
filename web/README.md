@@ -56,7 +56,7 @@ URL parameters:
 | `devices=many`          | The mock as on a first start: nothing chosen, and trainers of all kinds to find: one that only holds a power, one with levels, one that only measures, one that another app controls |
 | `bridge=ws://host:port` | Another bridge than the one that served the page, or `ws://127.0.0.1:8765`. It must allow this page's origin (`--allow-origin`) unless the page is on localhost. One that is not on this computer or in the home network gets the rider's name, weight, height, FTP, rides and pictures only after a yes (`src/net/bridgeConsent.ts`); a page from the internet asks about the home network too. A yes is remembered per address and taken back under *Settings, riding* |
 | `webgl=1`               | Skip WebGPU, to test the WebGL 2 fallback            |
-| `look=golden`           | Time of day and grading: `day` (default), `golden`, `morning`, or `neutral` (ungraded, clear air) |
+| `look=golden`           | Time of day and grading: `day`, `golden`, `morning`, or `neutral` (ungraded, clear air). Left out: what was chosen in the settings, or else the light that suits the route (`route/light.ts`) |
 | `sun=elevation,bearing` | Another sun for the look, in degrees                 |
 | `quality=high`          | Fixed `high`, `medium` or `low`. Without it, quality starts high and follows how smoothly frames come, down and up again |
 | `test=1`                | Opens straight into the [route test](#route-test), unless a ride is on |

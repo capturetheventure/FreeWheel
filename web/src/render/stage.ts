@@ -25,6 +25,16 @@ export class Stage<Data extends { key: string }, Look, S extends Scenery<Look>> 
     private readonly changed: (data: Data, world: S) => void,
   ) {}
 
+  /** What is there or on its way. */
+  get next(): Data | null {
+    return this.wanted;
+  }
+
+  /** How the world that is there looks. */
+  get look(): Look | null {
+    return this.shown?.look ?? null;
+  }
+
   /** False if that road is there already or on its way. Otherwise call `bring`. */
   want(data: Data): boolean {
     if (data.key === this.wanted?.key) return false;

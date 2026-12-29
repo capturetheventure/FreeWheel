@@ -177,6 +177,7 @@ function TimeOfDay() {
       value={view.current.look}
       busy={loading?.state === 'working'}
       onChoose={(look) => view.choose({ look })}
+      note="By route: the light of the route's picture."
     />
   );
 }

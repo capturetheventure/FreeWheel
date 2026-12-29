@@ -7,7 +7,8 @@ import type { Store } from './settings';
 
 /** How the ride is shown. Up to the rider, and nothing the bridge needs to know. */
 export interface View {
-  look: LookName;
+  /** `route`: the light that suits the route, see `route/light.ts`. */
+  look: LookName | 'route';
   quality: TierName | 'auto';
   /** Of the rider without a profile, see `riders.ts`. */
   kit: KitName;
@@ -23,8 +24,9 @@ export interface View {
 }
 
 /** `neutral`, the ungraded look, is for comparing pictures: only the address has it. */
-export const LOOK_CHOICES: readonly { value: LookName; name: string }[] = [
-  { value: 'morning', name: 'Misty morning' },
+export const LOOK_CHOICES: readonly { value: View['look']; name: string }[] = [
+  { value: 'route', name: 'By route' },
+  { value: 'morning', name: 'Morning' },
   { value: 'day', name: 'Afternoon' },
   { value: 'golden', name: 'Sunset' },
 ];
@@ -40,9 +42,11 @@ export const KIT_CHOICES: readonly { value: KitName; name: string }[] = (
   Object.keys(KITS) as KitName[]
 ).map((value) => ({ value, name: KITS[value].name }));
 
-const DEFAULTS: View = { look: 'day', quality: 'auto', kit: 'blue', volume: 70, muted: false };
+const DEFAULTS: View = { look: 'route', quality: 'auto', kit: 'blue', volume: 70, muted: false };
 /** Apart from the other settings, which are written as a whole. */
 const KEY = 'freewheel.view';
+/** What is saved says since when: until 1, `day` was also there for those who had never chosen. */
+const VERSION = 2;
 
 /**
  * The chosen view, remembered by this browser. What the page's address says
@@ -69,7 +73,7 @@ export class ViewSettings {
     this.saved = { ...this.saved, ...change };
     for (const key of Object.keys(change) as (keyof View)[]) delete this.fromAddress[key];
     try {
-      this.store?.setItem(KEY, JSON.stringify(this.saved));
+      this.store?.setItem(KEY, JSON.stringify({ ...this.saved, version: VERSION }));
     } catch {
       // Storage full or blocked: the choice still holds for this visit.
     }
@@ -83,16 +87,18 @@ export class ViewSettings {
 }
 
 function load(store: Store | null): View {
-  let saved: Partial<View> | null = null;
+  type Saved = Partial<View & { version: number }> | null;
+  let saved: Saved = null;
   try {
-    saved = JSON.parse(store?.getItem(KEY) ?? 'null') as Partial<View> | null;
+    saved = JSON.parse(store?.getItem(KEY) ?? 'null') as Saved;
   } catch {
     // Not ours, or damaged.
   }
   const known = <T>(choices: readonly { value: T }[], value: unknown, otherwise: T): T =>
     choices.find((choice) => choice.value === value)?.value ?? otherwise;
+  const chosen = saved?.version !== undefined || saved?.look !== 'day';
   return {
-    look: known(LOOK_CHOICES, saved?.look, DEFAULTS.look),
+    look: chosen ? known(LOOK_CHOICES, saved?.look, DEFAULTS.look) : DEFAULTS.look,
     quality: known(QUALITY_CHOICES, saved?.quality, DEFAULTS.quality),
     kit: known(KIT_CHOICES, saved?.kit, DEFAULTS.kit),
     volume: isVolume(saved?.volume) ? saved.volume : DEFAULTS.volume,

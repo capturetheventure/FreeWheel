@@ -23,7 +23,8 @@ const FOLDER = fileURLToPath(new URL('../src/ui/pictures/', import.meta.url));
 const PORT = Number(process.env.PORT ?? 5198);
 
 /**
- * What is worth a picture on each route, in the light that suits it. The road needn't be in
+ * What is worth a picture on each route. The light is that of `src/route/light.ts`, in which
+ * a ride there starts, so look at the picture again when it changes. The road needn't be in
  * it. The page lays the course's profile over the lowest third, so nothing that matters
  * should be there.
  *
@@ -33,34 +34,34 @@ const PORT = Number(process.env.PORT ?? 5198);
  */
 const VIEWS = {
   // The chapel down in the valley.
-  'demo-loop': { look: 'day', at: 0.0556, side: 6, up: 4, turn: 1.38, pitch: -0.24, fov: 44 },
+  'demo-loop': { at: 0.0556, side: 6, up: 4, turn: 1.38, pitch: -0.24, fov: 44 },
   // Farms against the evening sky.
-  'polder-ring': { look: 'golden', at: 0.7222, side: 7, up: 2, turn: 1.25, pitch: 0.05, fov: 40 },
+  'polder-ring': { at: 0.7222, side: 7, up: 2, turn: 1.25, pitch: 0.05, fov: 40 },
   // A dome behind desert oaks.
-  'saltbush-straight': { look: 'morning', at: 0.3889, side: 8, up: 2, turn: 2.1, pitch: 0.07, fov: 42 },
+  'saltbush-straight': { at: 0.3889, side: 8, up: 2, turn: 2.1, pitch: 0.07, fov: 42 },
   // The sun goes down behind a field of wheat.
-  'heather-hills': { look: 'golden', at: 0.1667, side: -6, up: 3, turn: 3.7, pitch: 0, fov: 50 },
+  'heather-hills': { at: 0.1667, side: -6, up: 3, turn: 3.7, pitch: 0, fov: 50 },
   // White sand and turquoise water.
-  'cuttlebone-coast': { look: 'day', at: 0.3889, side: 7, up: 7, turn: 2.05, pitch: -0.08, fov: 48 },
+  'cuttlebone-coast': { at: 0.3889, side: 7, up: 7, turn: 2.05, pitch: -0.08, fov: 48 },
   // The dome itself, in the last light.
-  'ember-dome': { look: 'golden', at: 0.7222, side: -9, up: 2.5, turn: 4.61, pitch: 0.12, fov: 46 },
+  'ember-dome': { at: 0.7222, side: -9, up: 2.5, turn: 4.61, pitch: 0.12, fov: 46 },
   // The island in the evening.
-  'lantern-head': { look: 'golden', at: 0.6111, side: 7, up: 4, turn: 1.15, pitch: -0.04, fov: 48 },
+  'lantern-head': { at: 0.6111, side: 7, up: 4, turn: 1.15, pitch: -0.04, fov: 48 },
   // Up between the trees.
-  'three-walls': { look: 'day', at: 0.3889, side: 0, up: 4, turn: 3.05, pitch: -0.08, fov: 52 },
+  'three-walls': { at: 0.3889, side: 0, up: 4, turn: 3.05, pitch: -0.08, fov: 52 },
   // The towers above the clouds, glowing.
-  'larch-pass': { look: 'golden', at: 0.5, side: -7, up: 4, turn: 4.6, pitch: 0.05, fov: 44 },
+  'larch-pass': { at: 0.5, side: -7, up: 4, turn: 4.6, pitch: 0.05, fov: 44 },
   // Hay, and mountains far away.
-  'long-way-round': { look: 'day', at: 0.6111, side: -7, up: 4, turn: 4.85, pitch: 0.02, fov: 40 },
+  'long-way-round': { at: 0.6111, side: -7, up: 4, turn: 4.85, pitch: 0.02, fov: 40 },
 };
 
 /** For routes without a picture of their own: a view of one that has this landscape. */
 const LANDSCAPES = {
-  countryside: { of: 'polder-ring', look: 'day', at: 0.0556, side: 7, up: 2, turn: 0.95, pitch: 0.05, fov: 44 },
-  alpine: { of: 'larch-pass', look: 'day', at: 0.7222, side: -7, up: 4, turn: 5.4, pitch: 0.1, fov: 42 },
+  countryside: { of: 'polder-ring', at: 0.0556, side: 7, up: 2, turn: 0.95, pitch: 0.05, fov: 44 },
+  alpine: { of: 'larch-pass', at: 0.7222, side: -7, up: 4, turn: 5.4, pitch: 0.1, fov: 42 },
   // Kangaroos, and a dome behind them.
-  outback: { of: 'ember-dome', look: 'day', at: 0.1375, side: 2.5, up: 1.6, turn: 1.1, pitch: -0.03, fov: 36 },
-  coast: { of: 'cuttlebone-coast', look: 'day', at: 0.6111, side: 7, up: 7, turn: 2.3, pitch: -0.06, fov: 50 },
+  outback: { of: 'ember-dome', at: 0.1375, side: 2.5, up: 1.6, turn: 1.1, pitch: -0.03, fov: 36 },
+  coast: { of: 'cuttlebone-coast', at: 0.6111, side: 7, up: 7, turn: 2.3, pitch: -0.06, fov: 50 },
 };
 
 const CHROMES = [
@@ -175,12 +176,8 @@ const CALM = `
   }
 `;
 
-const jobs = [
-  ...Object.entries(VIEWS).map(([id, view]) => ({ name: id, of: id, ...view })),
-  ...Object.entries(LANDSCAPES).map(([name, view]) => ({ name, ...view })),
-];
 const wanted = process.argv.slice(2);
-const unknown = wanted.filter((name) => !jobs.some((job) => job.name === name));
+const unknown = wanted.filter((name) => !(name in VIEWS || name in LANDSCAPES));
 if (unknown.length > 0) throw new Error(`There is no view for ${unknown.join(', ')}.`);
 
 const profile = mkdtempSync(join(tmpdir(), 'freewheel-pictures-'));
@@ -191,6 +188,12 @@ const server = await createServer({
 let browser;
 try {
   await server.listen();
+  const { LIGHT, USUAL_LIGHT } = await server.ssrLoadModule('/src/route/light.ts');
+  const lights = Object.assign({}, ...Object.values(LIGHT));
+  const jobs = [
+    ...Object.entries(VIEWS).map(([id, view]) => ({ name: id, of: id, look: lights[id], ...view })),
+    ...Object.entries(LANDSCAPES).map(([name, view]) => ({ name, look: USUAL_LIGHT, ...view })),
+  ];
   browser = await openBrowser(profile);
   mkdirSync(FOLDER, { recursive: true });
   let total = 0;

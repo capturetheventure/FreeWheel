@@ -21,6 +21,7 @@ import { createGhost, createRider, KITS, kitSetting } from './rider';
 import { GhostRide } from './ride/ghostRide';
 import { RouteTest } from './ride/routeTest';
 import { RideState } from './ride/rideState';
+import { lightOf } from './route/light';
 import { asOneRoad } from './route/retrace';
 import { emptySample, Route } from './route/route';
 import './style.css';
@@ -170,9 +171,14 @@ async function main(): Promise<void> {
     },
   );
   let lastTelemetry: TelemetryMessage | null = null;
+  /** The rider's choice, or else what suits the road that is there or on its way. */
+  const wantedLook = (): LookName => {
+    const { look } = view.current;
+    return look === 'route' ? lightOf(stage.next?.road ?? null) : look;
+  };
   /** In words, what the stage would do now. */
   const describe = () => {
-    const due = stage.due(view.current.look);
+    const due = stage.due(wantedLook());
     if (due === 'look') return 'Changing the light';
     return due && `Building ${nameOf(due.world.road)}`;
   };
@@ -180,7 +186,7 @@ async function main(): Promise<void> {
     const asked = describe();
     if (asked) loading.begin(asked);
     crossfade.to(async () => {
-      const { look } = view.current;
+      const look = wantedLook();
       const due = stage.due(look);
       const doing = describe();
       if (doing) loading.turnTo(doing);
@@ -202,7 +208,8 @@ async function main(): Promise<void> {
   view.subscribe(() => {
     if (view.current.look === shownLook) return;
     shownLook = view.current.look;
-    bring();
+    // It may be the same light, now for another reason.
+    if (crossfade.changing || stage.due(wantedLook())) bring();
   });
 
   source.onMessage((message) => {
@@ -290,7 +297,7 @@ async function main(): Promise<void> {
     const moving = testing ? test : ride;
     // Stays where it is until the land is there. A change of world or light comes first.
     const far = (testing || mover === test) && isFar(route, moving.position);
-    if (far && !stage.due(view.current.look)) crossfade.to(arrive(current, moving.position));
+    if (far && !stage.due(wantedLook())) crossfade.to(arrive(current, moving.position));
     const at = far ? shown!.at : moving.position;
     shown = { route, at };
     route.sample(at, road);
@@ -337,7 +344,7 @@ async function main(): Promise<void> {
       shoreline: current.shoreline?.(at),
       paused: ui.state.session === 'paused',
       landscape: route.biome,
-      look: view.current.look,
+      look: stage.look ?? wantedLook(),
     });
     if (relocated) {
       mover = moving;
