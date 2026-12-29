@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { develop, developTable, GREY, tablePosition, TABLE_SIZE } from './grade';
 import { ALPINE_LOOKS } from '../biomes/alpine/looks';
+import { COUNTRYSIDE_LOOKS } from '../biomes/countryside/looks';
 import { LOOKS, type Film, type Look, type Rgb } from './looks';
 import { worldSettings } from './settings';
 
 const luma = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const grey = (v: number): Rgb => [v, v, v];
+/** The shared ones, and the day most rides are ridden in, which is the countryside's own. */
+const FILMS = { ...LOOKS, 'day in the countryside': COUNTRYSIDE_LOOKS.day };
 
 describe('developing', () => {
   it('leaves greys grey without a grade', () => {
@@ -16,7 +19,7 @@ describe('developing', () => {
     }
   });
 
-  it.each(Object.entries(LOOKS))('of %s gets brighter with more light and stays in range', (_, { film }) => {
+  it.each(Object.entries(FILMS))('of %s gets brighter with more light and stays in range', (_, { film }) => {
     let last = -1;
     for (let stops = -11; stops <= 7; stops += 0.25) {
       const developed = develop(grey(GREY * 2 ** stops), film);
@@ -30,16 +33,16 @@ describe('developing', () => {
     expect(last).toBeGreaterThan(0.95);
   });
 
-  it.each(['day', 'golden', 'morning'] as const)('of %s has cooler shadows than highlights', (name) => {
+  it.each(['day', 'day in the countryside', 'golden', 'morning'] as const)('of %s has cooler shadows than highlights', (name) => {
     const warmth = (v: number) => {
-      const [r, , b] = develop(grey(v), LOOKS[name].film);
+      const [r, , b] = develop(grey(v), FILMS[name].film);
       return r - b;
     };
     expect(warmth(1.2)).toBeGreaterThan(warmth(0.025));
   });
 
-  it.each(['day', 'golden', 'morning'] as const)('of %s gives shadows weight but keeps their detail', (name) => {
-    const { film } = LOOKS[name];
+  it.each(['day', 'day in the countryside', 'golden', 'morning'] as const)('of %s gives shadows weight but keeps their detail', (name) => {
+    const { film } = FILMS[name];
     const tone = (stops: number, f: Film = film) => luma(develop(grey(GREY * 2 ** stops), f)) * 255;
     // A dark surface in shade is clearly darker than without the grade.
     expect(tone(-3)).toBeLessThan(tone(-3, LOOKS.neutral.film) * 0.85);
