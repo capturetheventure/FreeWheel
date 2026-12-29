@@ -20,6 +20,8 @@ export interface Sunshine {
   toSun: Vector3;
   strength: number;
   reaching(at: Vec3): Float;
+  /** Whether `reaching` can be asked yet: it reads shadow maps, which a new sun has only once it was drawn. */
+  ready(): boolean;
 }
 
 /**
@@ -160,7 +162,7 @@ export function createShadowMaterial(herd: Herd, { toSun, strength, reaching }: 
   })();
   const sunny = strength * Math.max(toSun.y, 0.05);
   const left = SHADE.map((ambient) => ambient / (ambient + sunny / 5)) as [number, number, number];
-  // Where the sun is gone already, nothing is taken away. Worked out when first drawn: only then are there shadow maps.
+  // Where the sun is gone already, nothing is taken away. To be drawn only when the sun is ready.
   material.colorNode = Fn(() => mix(vec3(1), vec3(...left), reaching(positionWorld as unknown as Vec3)))();
   return material;
 }

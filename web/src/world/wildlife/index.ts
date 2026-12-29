@@ -101,9 +101,11 @@ function buildKangaroos(ground: Ground, terrain: Terrain, mobs: readonly Mob[], 
   return {
     object,
     /** Has their shadows thrown by another sun. */
-    light(sun: Sunshine): void {
+    light(next: Sunshine): void {
+      sun = next;
       shadow.dispose();
       shadow = createShadowMaterial(herd, sun);
+      lists.shadows.mesh.visible = sun.ready();
       lists.shadows.mesh.material = shadow;
     },
     update(dt: number, rider: Vector3, eye: Vector3, tier: TierName): void {
@@ -145,6 +147,7 @@ function buildKangaroos(ground: Ground, terrain: Terrain, mobs: readonly Mob[], 
         }
       }
       for (const list of all) list.end();
+      lists.shadows.mesh.visible = sun.ready();
       for (const { mesh } of all) mesh.position.set(originX, 0, originZ);
     },
     dispose(): void {
