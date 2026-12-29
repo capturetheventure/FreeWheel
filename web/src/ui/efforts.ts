@@ -64,6 +64,8 @@ function gapOf(behindS: number | null): string {
 export function resultOf({ time_s, best_s, counts, is_record }: Effort): string {
   if (!counts) return 'With a pause, so no record';
   if (best_s === null) return is_record ? 'Now the time to beat' : '';
+  // Of a ride that wasn't kept.
+  if (!is_record && time_s < best_s) return 'Faster than your best, but not kept';
   // As the two times read, or the difference wouldn't be theirs.
   const apart = Math.floor(time_s) - Math.floor(best_s);
   if (is_record) return `New best${apart < 0 ? `, ${inWords(-apart)} faster` : ''}`;

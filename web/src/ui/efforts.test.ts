@@ -80,6 +80,8 @@ it('compares the two times as they read', () => {
   expect(resultOf(effort({ best_s: 200.95 }))).toBe('New best');
   expect(resultOf(effort({ best_s: 195, is_record: false }))).toBe('5 s off your best');
   expect(resultOf(effort({ best_s: 200.1, is_record: false }))).toBe('Just off your best');
+  // The bridge takes the record from a ride that is discarded.
+  expect(resultOf(effort({ best_s: 205.1, is_record: false }))).toBe('Faster than your best, but not kept');
   expect(resultOf(effort({ counts: false, is_record: false }))).toBe('With a pause, so no record');
   expect(resultOf(effort({ is_record: false }))).toBe(''); // nobody said who is riding
 });
