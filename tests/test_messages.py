@@ -269,6 +269,8 @@ def test_doc_has_an_example_for_every_message_type():
         "workout.state",
         "efforts.state",
         "records.list",
+        "ghosts.list",
+        "ghost.loaded",
         "workouts.get_list",
         "workouts.select",
         "workouts.add",

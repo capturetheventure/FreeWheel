@@ -1,4 +1,4 @@
-import type { Scene, Vector3 } from 'three/webgpu';
+import type { Object3D, Scene, Vector3 } from 'three/webgpu';
 import type { Kit } from './kit';
 import type { BoneMap } from './gltf/boneNames';
 import type { BodySize } from './rig/body';
@@ -19,6 +19,8 @@ export interface RiderOptions {
   boneMap?: BoneMap;
   /** Any number. Riders with different ones don't pedal or look round in step. */
   seed?: number;
+  /** Told of every body and bike before it is seen, to draw them in another way (see ghost.ts). */
+  cover?: (parts: Object3D) => void;
 }
 
 /** The rider's pose for one frame. Scene coordinates; see world/types.ts. */
@@ -51,6 +53,8 @@ export interface Rider {
    * this resolves nothing of it is in the scene; then all of it is, at once.
    */
   ready: Promise<void>;
+  /** All of it, for whoever wants to hide it. */
+  readonly object: Object3D;
   update(frame: RiderFrame): void;
   /** Dresses the rider anew, all at once and from the next frame on. As in `RiderOptions`. */
   setKit(kit: Partial<Kit>): void;

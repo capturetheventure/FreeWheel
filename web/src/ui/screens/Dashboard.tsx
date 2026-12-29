@@ -15,6 +15,7 @@ import {
   NO_VALUE,
 } from '../format';
 import { createProfile } from '../profile';
+import { ghostNote } from '../ghost';
 import { useModel } from '../useModel';
 import { EffortPlate } from './EffortPlate';
 
@@ -27,11 +28,20 @@ export function Dashboard() {
     <section class="dashboard" aria-label="Figures">
       <You />
       <div class="road-side">
-        <EffortPlate />
+        <div class="over-road">
+          <EffortPlate />
+          <GhostGap />
+        </div>
         <Road />
       </div>
     </section>
   );
+}
+
+/** One line, and only while there is something to compare. */
+function GhostGap() {
+  const note = useModel((s) => ghostNote(s.ghost));
+  return note === null ? null : <p class="plate ghost-gap">{note}</p>;
 }
 
 function Figure({
@@ -221,6 +231,7 @@ function Course({
   const road = useMemo(() => createRoadAhead(route), [route]);
   const profile = useMemo(() => createProfile(route), [route]);
   const position = telemetry?.route_position_m ?? null;
+  const ghostAheadM = useModel((s) => s.ghost?.aheadM ?? null);
   return (
     <dl class="course-ahead">
       <dt class="spoken">Road ahead</dt>
@@ -228,7 +239,7 @@ function Course({
         {position !== null && <Announcement cue={road.cue(position)} isLoop={route.is_loop} />}
       </dd>
       <dd class="ahead" aria-hidden="true">
-        {position !== null && <Picture view={road.view(position)} />}
+        {position !== null && <Picture view={road.view(position, ghostAheadM)} />}
       </dd>
       <dt class="spoken">Course</dt>
       <dd class="whole">
@@ -283,7 +294,7 @@ function Announcement({ cue, isLoop }: { cue: Cue; isLoop: boolean }) {
 }
 
 /** The next two kilometres from the side. The steeper it climbs, the lighter it is. */
-function Picture({ view: { shades, line, rider, finishX } }: { view: View }) {
+function Picture({ view: { shades, line, rider, ghost, finishX } }: { view: View }) {
   return (
     <>
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
@@ -291,6 +302,12 @@ function Picture({ view: { shades, line, rider, finishX } }: { view: View }) {
         <path class="surface" d={line} />
       </svg>
       {finishX !== null && <span class="finish" style={{ left: `${finishX * 100}%` }} />}
+      {ghost && (
+        <span
+          class="profile-rider profile-ghost"
+          style={{ left: `${ghost.x * 100}%`, height: `${ghost.y * 100}%` }}
+        />
+      )}
       <span
         class="profile-rider"
         style={{ left: `${rider.x * 100}%`, height: `${rider.y * 100}%` }}

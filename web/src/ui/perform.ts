@@ -48,6 +48,8 @@ export function perform(model: AppModel, action: Action): void {
       return model.open('routes');
     case 'workouts':
       return model.open('workouts');
+    case 'ghosts':
+      return model.open('ghosts');
     case 'riders':
       return model.open('riders');
     case 'skip':

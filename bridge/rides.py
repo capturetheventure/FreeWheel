@@ -30,6 +30,7 @@ from typing import Any, Literal, get_args
 import structlog
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator
 
+from bridge.ghosts import PastRide, first_lap
 from bridge.messages import (
     MAX_RIDE_FILE_BYTES,
     MAX_SCREENSHOT_BYTES,
@@ -42,8 +43,8 @@ from bridge.messages import (
 from bridge.profile_store import Profile
 from bridge.records import Effort, RiddenRoad
 from bridge.session import RideOwner
-from recording import NotARideError, SavedTotals, read_totals
-from routes import Route
+from recording import NotARideError, SavedTotals, Track, read_totals, read_track
+from routes import Route, same_road
 
 log = structlog.get_logger(__name__)
 
@@ -235,6 +236,43 @@ class RideLibrary:
     def ridden_roads(self, *, simulated: bool) -> list[RiddenRoad]:
         """What records are made of: the rides of real riders, or those of simulated ones.
         Only reads what is new or has changed."""
+        return [ride for ride in self._known_roads(simulated) if ride.efforts]
+
+    def past_rides(
+        self, road: str, *, simulated: bool, profile_id: str | None = None
+    ) -> list[PastRide]:
+        """All rides on this road, also those without a finished climb or lap. With a
+        `profile_id`, only theirs. Slow the first time, if there are many."""
+        found = []
+        for ride in self._known_roads(simulated):
+            if profile_id not in (None, ride.profile_id) or not same_road(ride.road, road):
+                continue
+            try:
+                totals = self._read_totals(self.fit_path(ride.ride_id))
+            except RideRequestError as e:
+                log.info("ride_not_listed", ride=ride.ride_id, reason=str(e))
+                continue
+            found.append(
+                PastRide(
+                    ride_id=ride.ride_id,
+                    profile_id=ride.profile_id,
+                    road=ride.road,
+                    started_at_s=totals.started_at_s,
+                    duration_s=totals.duration_s,
+                    distance_m=totals.distance_m,
+                    lap_s=first_lap(ride.efforts),
+                )
+            )
+        return found
+
+    def read_track(self, ride_id: str) -> Track:
+        """Second by second. Raises `RideRequestError`."""
+        try:
+            return read_track(self.read_fit(ride_id))
+        except NotARideError as e:
+            raise RideRequestError(f"The ride's file can't be read: {e}") from e
+
+    def _known_roads(self, simulated: bool) -> list[RiddenRoad]:
         found: dict[str, tuple[tuple[int, int], bool, RiddenRoad | None]] = {}
         # A ride whose FIT file has been deleted is gone.
         for ride_id in [path.stem for path in self.directory.glob("*.fit")]:
@@ -246,7 +284,7 @@ class RideLibrary:
             known = self._ridden.get(ride_id)
             if known is None or known[0] != version:
                 details, ridden = self._read(ride_id), None
-                if details.profile_id and details.road and details.efforts:
+                if details.profile_id and details.road:
                     ridden = RiddenRoad(
                         ride_id, details.profile_id, details.road, tuple(details.efforts)
                     )

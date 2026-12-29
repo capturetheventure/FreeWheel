@@ -608,14 +608,15 @@ sent if the file of the riders can't be read.
         "height_cm": 168,         // int, 140 to 210, for the figure on the road
         "kit": "green",           // string | null, a name that only clients understand
         "auto_pause": true,       // pause when they stop pedalling
-        "trainer_difficulty_pct": 100  // int, 0 to 100, how much of the hills they feel
+        "trainer_difficulty_pct": 100, // int, 0 to 100, how much of the hills they feel
+        "ghost": "best"           // "off", "best" or a `ride_id` of ghosts.list
       }
     ]
   }
 }
 ```
 
-The last two are for the backend itself. It goes by those of whoever is riding, from
+The last three are for the backend itself. It goes by those of whoever is riding, from
 `session.start` on, and by a change to them at once. Without a `profile_id` it goes by
 the values above.
 
@@ -631,6 +632,9 @@ the values above.
 - **The difficulty only changes what the trainer is told**, in `sim` on a course.
   `gradient_pct`, speed and recording don't know of it. A gradient that a client has
   set in a free ride, `erg` and a workout's targets aren't scaled.
+
+- **The ghost** is the earlier ride that rides along, see `ghost.loaded`. A ride that is gone,
+  or was ridden on another road, counts as `best`.
 
 The list is empty until a client adds the first rider. It should do so with the
 settings it already has.
@@ -844,6 +848,73 @@ little later for the first client, if there are many rides to read.
 
 There is no store of records: they are looked up among the saved rides, so a ride that is
 deleted takes its records along. Rides from before version 0.1.2 have none.
+
+### `ghosts.list` — B→C
+
+The earlier rides on the selected route that can ride along as a ghost: those of real riders,
+or only those of simulated ones from a backend that simulates. Sent to each client after it
+connects, and to all of them after a ride and when the routes change. It isn't sent in a free
+ride. Reading many rides takes a moment, so it may come a little later than what caused it.
+
+```jsonc
+{
+  "type": "ghosts.list",
+  "v": 1,
+  "ts": 1714982400000,
+  "data": {
+    "route_id": "harbour-loop",
+    "rides": [                    // of each rider the best one, then the newest, 100 at most
+      {
+        "ride_id": "2026-12-27_18-30-00_anna",
+        "profile_id": "1f0c44ab",
+        "started_at": "2026-12-27T18:30:00+01:00",
+        "duration_s": 1830.4,     // riding time
+        "distance_m": 10240.5,
+        "lap_s": 911.8,           // float | null: its first lap, or the whole route if that
+                                  // isn't a loop; null if not finished, or if it doesn't count
+        "best": true              // the one that "best" stands for
+      }
+    ]
+  }
+}
+```
+
+The best ride is the one with the fastest first lap. As long as there is none with a lap that
+counts, it is the one that got furthest. Rides of less than 500 m without a lap aren't listed,
+nor are those from before version 0.1.2: nothing says which road they were ridden on.
+
+### `ghost.loaded` — B→C
+
+The ghost of the ride in progress, second by second. Sent to all clients once, shortly after
+`session.start`, and to each client that connects during the ride. Without a ghost it isn't
+sent. Which ride it is depends on the `ghost` of the rider's profile; if that changes during
+the ride, the message comes again, with `ghost` null if there is none any more.
+
+```jsonc
+{
+  "type": "ghost.loaded",
+  "v": 1,
+  "ts": 1714982400000,
+  "data": {
+    "for_ride": "2026-12-29_19-02-11_anna", // the ride in progress
+    "ghost": {                    // object | null
+      "ride_id": "2026-12-27_18-30-00_anna",
+      "started_at": "2026-12-27T18:30:00+01:00",
+      // One value for each second of riding time, from 0 on. All three are equally long.
+      "distance_m": [0.0, 1.12, 3.4],  // since the start of the ride; never falls
+      "cadence_rpm": [0, 62, 71],
+      "power_w": [0, 180, 204]
+    }
+  }
+}
+```
+
+- **The client places it**, at `session_elapsed_s` of `telemetry.state`. That is riding time on
+  both sides, so a pause then or now makes no difference, or rather stops both.
+- **It belongs to `for_ride`.** While `ride_id` in `telemetry.state` is another one, or null,
+  there is no ghost.
+- `distance_m` counts on over the laps, like that of `telemetry.state`.
+- It takes about 16 bytes for every second: 230 KB for a ride of four hours.
 
 ### `workouts.skip` — C→B
 
@@ -1753,6 +1824,8 @@ is on the disk.
 | `workout.state`           | B → C     | on connect, event-driven | Once a second in a workout | Yes (not yet verified on hardware) |
 | `efforts.state`           | B → C     | on connect, event-driven | Climbs and laps under way | Yes                          |
 | `records.list`            | B → C     | on connect, event-driven | Best laps                | Yes                             |
+| `ghosts.list`             | B → C     | on connect, event-driven | Rides that can be a ghost | Yes                          |
+| `ghost.loaded`            | B → C     | once / ride, on connect | The ghost, second by second | Yes                         |
 | `session.summary`         | B → C     | once / ride   | To every client                 | Yes                             |
 | `sensor.discovered`       | B → C     | on connect, event-driven | Snapshot, not diff   | Yes (not yet verified on hardware) |
 | `trainer.state`           | B → C     | on connect, event-driven | Mode, ERG target, gear | Yes (not yet verified on hardware) |

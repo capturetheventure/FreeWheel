@@ -10,7 +10,7 @@ import {
   type ServerMessage,
 } from './protocol';
 
-const TOM = { name: 'Alex', rider_mass_kg: 80, bike_mass_kg: 8, ftp_w: 250, height_cm: 180, kit: 'blue', auto_pause: true, trainer_difficulty_pct: 100 };
+const TOM = { name: 'Alex', rider_mass_kg: 80, bike_mass_kg: 8, ftp_w: 250, height_cm: 180, kit: 'blue', auto_pause: true, trainer_difficulty_pct: 100, ghost: 'best' };
 
 it('plays the riders of the bridge, and finds the rides of each', () => {
   const seen: Pick<ServerMessage, 'type' | 'data'>[] = [];

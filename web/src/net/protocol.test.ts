@@ -191,6 +191,23 @@ describe('parseServerMessage', () => {
     expect(parse('records.list', { laps })).toMatchObject({ message: { data: { laps } } });
   });
 
+  it('reads the ghosts', () => {
+    const ride = {
+      ...{ ride_id: 'a', profile_id: 'p', started_at: '2026-12-27T18:30:00+01:00' },
+      ...{ duration_s: 900, distance_m: 5100, lap_s: null, best: true },
+    };
+    const list = { route_id: 'r', rides: [ride] };
+    expect(parse('ghosts.list', list)).toMatchObject({ message: { data: list } });
+    const track = { distance_m: [0, 1.25], cadence_rpm: [0, 60], power_w: [0, 180] };
+    const loaded = { for_ride: 'b', ghost: { ride_id: 'a', started_at: 'then', ...track } };
+    expect(parse('ghost.loaded', loaded)).toMatchObject({ message: { data: loaded } });
+    expect(parse('ghost.loaded', { for_ride: 'b', ghost: null })).toMatchObject({
+      message: { data: { for_ride: 'b', ghost: null } },
+    });
+    const damaged = { ...loaded.ghost, distance_m: [0, 'far'] };
+    expect(parse('ghost.loaded', { for_ride: 'b', ghost: damaged })).toMatchObject({ ok: false });
+  });
+
   it('gets along with a bridge that times nothing', () => {
     const route = parse('route.loaded', createDemoRoute());
     expect(route).toMatchObject({ message: { data: { climbs: [] } } });

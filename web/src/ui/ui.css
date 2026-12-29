@@ -360,6 +360,11 @@ kbd {
   background: var(--yellow);
 }
 
+.profile-ghost,
+.profile-ghost::before {
+  background: #a9c9ee;
+}
+
 /* --- Before the ride: the world, and what there is to choose along its edges --- */
 
 /*
@@ -1761,17 +1766,36 @@ kbd {
   max-width: none;
 }
 
-/* A climb or a lap: above the road's figures, which stay where they are. */
-.timed {
+/* Above the road's figures, which stay where they are. */
+.over-road {
   position: absolute;
   right: 0;
   bottom: calc(100% + 0.5rem);
+  display: grid;
+  gap: 0.5rem;
+  justify-items: end;
+  width: 21rem;
+  max-width: 100%;
+}
+
+/* One line, under the climb's: that one comes and goes, this one stays in its place. */
+.ghost-gap {
+  padding: 0.5rem 0.875rem;
+  color: var(--chalk);
+  font-size: 1.1875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* A climb or a lap. */
+.timed {
+  box-sizing: border-box;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
-  width: 21rem;
+  width: 100%;
   min-height: 4.75rem; /* the same with and without a second line */
-  max-width: 100%;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3166,9 +3190,18 @@ kbd {
     font-size: 1.0625rem;
   }
 
-  .timed {
+  .over-road {
     bottom: calc(100% + 1px);
+    gap: 1px;
     width: 100%;
+  }
+
+  .ghost-gap {
+    padding: 0.375rem 0.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .timed {
     min-height: 3.75rem;
   }
 

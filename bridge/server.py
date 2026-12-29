@@ -66,6 +66,7 @@ from bridge.app_desk import App, AppDesk
 from bridge.autopause import STOPPED_RPM, STOPPED_W, AutoPause
 from bridge.awake import Hold, KeepAwake, hold_for_this_system
 from bridge.devices import DeviceManager, DeviceRequestError
+from bridge.ghost_desk import GhostDesk
 from bridge.logind import end_of_session
 from bridge.messages import (
     MAX_MESSAGE_BYTES,
@@ -810,6 +811,7 @@ async def _run_bridge(
         """What this rider wants of the ride; the defaults for someone unknown."""
         auto_pause.enabled = rider is None or rider.auto_pause
         trainer.set_difficulty(100 if rider is None else rider.trainer_difficulty_pct)
+        ghosts.follow(rider)
 
     profiles = ProfilesDesk(
         ProfileStore(profiles_file or DEFAULT_PROFILES_FILE),
@@ -826,6 +828,14 @@ async def _run_bridge(
         find_rider=profiles.rider,
     )
     routes = routes or RouteLibrary(DEFAULT_ROUTES_DIR)
+    ghosts = GhostDesk(
+        rides,
+        state,
+        session,
+        publish=lambda payload: broadcast(clients, payload),
+        clock_ms=_now_ms,
+        simulated=simulated_rider is not None,
+    )
     records = RecordsDesk(
         rides,
         state,
@@ -834,6 +844,7 @@ async def _run_bridge(
         publish=lambda payload: broadcast(clients, payload),
         clock_ms=_now_ms,
         simulated=simulated_rider is not None,
+        listed=ghosts.refresh,
     )
     routes_desk = RoutesDesk(
         routes,
@@ -930,6 +941,8 @@ async def _run_bridge(
                 broadcast({ws}, profiles_list)
             if (records_list := records.list_envelope()) is not None:
                 broadcast({ws}, records_list)
+            for payload in ghosts.envelopes():
+                broadcast({ws}, payload)
             broadcast({ws}, workouts.state_envelope(workouts.snapshot()))
             broadcast({ws}, records.state_envelope(records.snapshot()))
             broadcast({ws}, _devices_envelope(manager))

@@ -26,6 +26,7 @@ ANNA = {
     "kit": "green",
     "auto_pause": False,
     "trainer_difficulty_pct": 60,
+    "ghost": "off",
 }
 
 
@@ -100,12 +101,19 @@ class TestStore:
     def test_a_file_from_before_a_setting_gets_its_default(self, store):
         store.add(ANNA)
         saved = json.loads(store.path.read_text())
-        for setting in ("auto_pause", "trainer_difficulty_pct", "height_cm", "former_names"):
+        for setting in (
+            "auto_pause",
+            "trainer_difficulty_pct",
+            "height_cm",
+            "ghost",
+            "former_names",
+        ):
             del saved["profiles"][0][setting]
         store.path.write_text(before := json.dumps(saved))
         [anna] = store.profiles()
         assert (anna.auto_pause, anna.trainer_difficulty_pct, anna.height_cm) == (True, 100, 180)
         assert (anna.name, anna.ftp_w, anna.kit) == ("Anna", 210, "green")
+        assert anna.ghost == "best"
         assert store.path.read_text() == before
         assert list(store.path.parent.iterdir()) == [store.path]  # nothing put aside
         store.change(anna.id, {"trainer_difficulty_pct": 50})

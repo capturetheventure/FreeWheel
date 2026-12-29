@@ -1,5 +1,6 @@
 import { MockDevices } from './mockDevices';
 import { MockEfforts } from './mockEfforts';
+import { MockGhosts } from './mockGhosts';
 import { MockRide } from './mockRide';
 import { MockTrainer } from './mockTrainer';
 import { MockProfiles } from './mockProfiles';
@@ -35,11 +36,13 @@ export class MockSource implements TelemetrySource {
   private readonly trainer = new MockTrainer();
   private readonly rides: MockRides;
   private readonly efforts = new MockEfforts((message) => this.emit(message));
+  private readonly ghosts = new MockGhosts((message) => this.emit(message));
   private readonly routes = new MockRoutes(
     (message) => this.emit(message),
     (route) => {
       this.ride.changeRoute(route);
       this.efforts.changeRoute(route);
+      this.ghosts.changeRoute(route);
       this.rides.routeName = route?.name ?? null;
     },
   );
@@ -107,6 +110,7 @@ export class MockSource implements TelemetrySource {
     this.workouts.publishAll();
     this.profiles.publish();
     this.efforts.publishAll();
+    this.ghosts.publish();
     this.emit({ type: 'sensor.discovered', data: this.devices.snapshot() });
     this.emit({
       type: 'trainer.state',
@@ -181,7 +185,8 @@ export class MockSource implements TelemetrySource {
         this.rides.start();
         this.trainer.startRide();
         this.efforts.start(rider?.id ?? null);
-        return ride.start(command.data.rider_mass_kg + command.data.bike_mass_kg);
+        ride.start(command.data.rider_mass_kg + command.data.bike_mass_kg);
+        return this.ghosts.start(this.rides.current!, rider);
       }
       case 'session.pause':
       case 'session.resume':
@@ -205,6 +210,7 @@ export class MockSource implements TelemetrySource {
     this.rider = null;
     this.trainer.followRoad();
     const saved = save && !failed;
+    this.ghosts.finish(saved, efforts);
     const ride_id = this.rides.finish(figures, this.label, saved, workout, rider, efforts);
     this.emit({
       type: 'session.summary',
@@ -234,6 +240,7 @@ export class MockSource implements TelemetrySource {
       this.trainer.step(step);
       this.ride.step(step);
       this.efforts.step(step, this.ride.telemetry(0));
+      this.ghosts.step(this.ride.telemetry(0));
       if (this.ride.state === 'riding') {
         this.workouts.step(step, this.ride.telemetry(0).power_w);
       }

@@ -13,6 +13,7 @@ import { AppModel } from './model';
 import { arrowsTurnCamera, perform } from './perform';
 import { ClosedScreen } from './screens/ClosedScreen';
 import { DevicesPanel } from './screens/DevicesPanel';
+import { GhostsPanel } from './screens/GhostsPanel';
 import { KeysPanel } from './screens/KeysPanel';
 import { LoadingContext, LoadingNote } from './screens/LoadingNote';
 import { RideScreen } from './screens/RideScreen';
@@ -96,6 +97,7 @@ function App() {
       {panel === 'rides' && <RidesPanel />}
       {panel === 'routes' && <RoutesPanel />}
       {panel === 'workouts' && <WorkoutsPanel />}
+      {panel === 'ghosts' && <GhostsPanel />}
       {panel === 'leave' && <LeaveWorkoutDialog />}
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'keys' && <KeysPanel />}

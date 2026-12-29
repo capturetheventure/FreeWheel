@@ -56,9 +56,10 @@ class RecordsDesk:
         publish: Callable[[str], None],
         clock_ms: Callable[[], int],
         simulated: bool = False,
+        listed: Callable[[], None] = lambda: None,
     ) -> None:
         """`roads` has the fingerprint of every route on offer, by id. `publish` sends a
-        message to every client."""
+        message to every client. `listed` is called after they have got the list."""
         self.simulated = simulated
         self._library = library
         self._state = state
@@ -66,6 +67,7 @@ class RecordsDesk:
         self._roads = roads
         self._publish = publish
         self._clock_ms = clock_ms
+        self._listed = listed
         self._rides: list[RiddenRoad] | None = None  # None: not read yet
         # The ride in progress.
         self._ride_id: str | None = None
@@ -183,6 +185,7 @@ class RecordsDesk:
     def publish_list(self) -> None:
         if (payload := self.list_envelope()) is not None:
             self._publish(payload)
+            self._listed()
 
     # ---- inside ----------------------------------------------------------
 

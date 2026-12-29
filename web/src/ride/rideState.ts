@@ -14,6 +14,8 @@ const TELEPORT_M = 40;
  * the rider closes up over some seconds instead of shooting forward.
  */
 const MAX_CORRECTION_MPS = 3;
+/** The riding time being off by more than this is another ride, or a gap in the telemetry. */
+const ELAPSED_JUMP_S = 1.5;
 /** Without a frame for this long, stop assuming the rider keeps moving. */
 const STALE_AFTER_S = 1;
 /** The two clocks disagreeing by more than this means the backend restarted. */
@@ -38,6 +40,13 @@ export class RideState {
   speed = 0;
   cadence = 0;
   power = 0;
+  /** Riding time of the ride in progress in seconds, without pauses. 0 without one. */
+  elapsed = 0;
+  /**
+   * What the ride had covered when `position` was 0: whole laps. A page that
+   * was opened in the third counts from there.
+   */
+  lapsBefore = 0;
   /**
    * Goes up when the rider was relocated rather than ridden there. Anything
    * that smooths over time (the camera) should snap when it changes.
@@ -87,6 +96,7 @@ export class RideState {
     } else {
       this.latestPosition = this.position;
     }
+    this.lapsBefore = message.data.distance_m - this.latestPosition;
   }
 
   update(dt: number, now: number): void {
@@ -105,6 +115,18 @@ export class RideState {
       const correction = (target - (this.position + advance)) * ease(step, POSITION_TAU);
       const most = MAX_CORRECTION_MPS * step;
       advance += Math.min(Math.max(correction, -most), most);
+    }
+    const { session_elapsed_s: elapsed = null, session_state } = data ?? {};
+    if (elapsed === null) this.elapsed = 0;
+    else {
+      const riding = live && session_state === 'riding';
+      const target = elapsed + (riding ? Math.max(age, 0) : 0);
+      const next = this.elapsed + (riding ? step : 0);
+      const error = target - next;
+      this.elapsed =
+        Math.abs(error) > ELAPSED_JUMP_S
+          ? target
+          : Math.max(this.elapsed, next + error * ease(step, POSITION_TAU));
     }
     // When ahead of the backend, wait for it instead of reversing.
     this.position += Math.max(advance, 0);

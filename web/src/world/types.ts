@@ -70,6 +70,8 @@ export interface World {
   roadHeight(distance: number, across: number): number;
   /** Where riders keep to, metres right of the centre line: less than 0 where they ride on the left. */
   readonly ridingLine: number;
+  /** By how much the picture is brightened or darkened. What shines by itself needs to know. */
+  exposure(): number;
   /** Whether the road is coarse chip seal there, which can be heard. */
   isChipped(distance: number): boolean;
   /** Where the sea is from there, which can be heard too. Not in every landscape. */

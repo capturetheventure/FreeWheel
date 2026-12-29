@@ -305,11 +305,12 @@ export function riderOf(profile: RiderProfile): Rider {
     kit: isKitName(kit) ? kit : DEFAULT_KIT_NAME,
     autoPause: profile.auto_pause,
     difficultyPct: profile.trainer_difficulty_pct,
+    ghost: profile.ghost,
   };
 }
 
 function settingsOf(rider: Partial<Rider> & { name?: string }): Partial<RiderSettings> {
-  const { name, riderKg, bikeKg, ftpW, heightCm, kit, autoPause, difficultyPct } = rider;
+  const { name, riderKg, bikeKg, ftpW, heightCm, kit, autoPause, difficultyPct, ghost } = rider;
   return {
     ...(name === undefined ? {} : { name }),
     ...(riderKg === undefined ? {} : { rider_mass_kg: riderKg }),
@@ -319,6 +320,7 @@ function settingsOf(rider: Partial<Rider> & { name?: string }): Partial<RiderSet
     ...(kit === undefined ? {} : { kit }),
     ...(autoPause === undefined ? {} : { auto_pause: autoPause }),
     ...(difficultyPct === undefined ? {} : { trainer_difficulty_pct: difficultyPct }),
+    ...(ghost === undefined ? {} : { ghost }),
   };
 }
 

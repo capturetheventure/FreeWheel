@@ -15,7 +15,7 @@ import type { Rider, RiderFrame, RiderOptions } from './types';
  * bones of a body (figure/, or gltf/ for one from a file).
  */
 export function createRider(options: RiderOptions): Rider {
-  const { scene, seed = 0, modelUrl, boneMap } = options;
+  const { scene, seed = 0, modelUrl, boneMap, cover } = options;
   let kit: Kit = { ...DEFAULT_KIT, ...options.kit };
   const size = { ...DEFAULT_BODY, ...options.body };
 
@@ -35,6 +35,7 @@ export function createRider(options: RiderOptions): Rider {
   const mount = (body: BodyMeasurements, fit: BikeFit, bike: Bike, figures: Figure[]) => {
     mounted?.dispose();
     lean.add(bike.group, ...figures.map((figure) => figure.object));
+    cover?.(lean);
     mounted = {
       pose() {
         bike.group.rotation.z = motion.pose.bikeRoll;
@@ -94,6 +95,7 @@ export function createRider(options: RiderOptions): Rider {
 
   return {
     ready,
+    object: root,
     update(frame: RiderFrame) {
       motion.update(frame);
       root.position.copy(frame.position);

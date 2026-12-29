@@ -9,6 +9,7 @@ import { KitPicture } from '../components/KitChoice';
 import { WorkoutProfile } from '../components/WorkoutProfile';
 import { describeSlots, glance, holdsPower, nothingChosen } from '../devices';
 import { formatDistance, formatWhole } from '../format';
+import { chosenGhost, ghostFigures, ghostName, ghostsFor } from '../ghost';
 import { createProfile } from '../profile';
 import { steadyWatts, timeFor } from '../routes';
 import { useActions, useModel } from '../useModel';
@@ -87,6 +88,7 @@ function Setup() {
       {route ? <Course route={route} /> : <FreeRide />}
       <div class="start-row">
         <WorkoutTile />
+        <GhostTile />
         <DevicesTile />
         <div class="go">
           <Button kind="primary" type="submit" class="button-big" autoFocus shortcut="Enter">
@@ -255,6 +257,28 @@ function WorkoutTile() {
       onPress={() => model.open('workouts')}
     >
       {workout?.name ?? 'None'}
+    </Tile>
+  );
+}
+
+/** Nothing while there is no earlier ride to choose. */
+function GhostTile() {
+  const model = useActions();
+  const ghosts = useModel((s) => s.ghosts);
+  const route = useModel((s) => s.route);
+  const profileId = useModel((s) => s.riders?.activeId);
+  const choice = useModel((s) => s.rider.ghost);
+  const rides = ghostsFor(ghosts, route, profileId);
+  if (!route || rides.length === 0) return null;
+  const ghost = chosenGhost(choice, rides);
+  return (
+    <Tile
+      name="Ghost"
+      shortcut="G"
+      detail={ghost ? ghostFigures(ghost, route.is_loop) : 'You ride alone'}
+      onPress={() => model.open('ghosts')}
+    >
+      {!ghost ? 'None' : ghost.best ? 'Your best ride' : ghostName(ghost)}
     </Tile>
   );
 }

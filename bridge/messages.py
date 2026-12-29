@@ -220,6 +220,38 @@ class RecordsListData(_StrictModel):
     laps: list[BestLapData]
 
 
+class GhostRideData(_StrictModel):
+    """An earlier ride on the route that can ride along."""
+
+    ride_id: str
+    profile_id: str
+    started_at: str  # ISO 8601 with offset
+    duration_s: float
+    distance_m: float
+    lap_s: float | None = None  # its first lap; None: didn't finish it, or it doesn't count
+    best: bool = False
+
+
+class GhostsListData(_StrictModel):
+    route_id: str
+    rides: list[GhostRideData]
+
+
+class GhostTrackData(_StrictModel):
+    """One value for every second of riding time, from 0 on."""
+
+    ride_id: str
+    started_at: str
+    distance_m: list[float]
+    cadence_rpm: list[int]
+    power_w: list[int]
+
+
+class GhostLoadedData(_StrictModel):
+    for_ride: str  # the ride in progress
+    ghost: GhostTrackData | None = None  # None: there was one, and it has been put away
+
+
 class SessionSummaryData(_StrictModel):
     label: str | None = None
     profile_id: str | None = None
@@ -433,6 +465,10 @@ RiderKit = Annotated[str, Field(pattern=r"^[a-z0-9-]{1,40}$")]
 TrainerDifficulty = Annotated[int, Field(ge=0, le=100)]
 
 
+# "off", "best" or the id of a ride, which only means something on its own road.
+RiderGhost = Annotated[str, Field(min_length=1, max_length=200)]
+
+
 class ProfileSettings(_StrictModel):
     name: RiderName
     rider_mass_kg: RiderMass = 75.0
@@ -442,6 +478,7 @@ class ProfileSettings(_StrictModel):
     kit: RiderKit | None = None
     auto_pause: bool = True
     trainer_difficulty_pct: TrainerDifficulty = 100
+    ghost: RiderGhost = "best"
 
 
 class ProfileData(ProfileSettings):
@@ -608,6 +645,7 @@ class ProfilesChangeData(_StrictModel):
     kit: RiderKit | None = None
     auto_pause: bool | None = None
     trainer_difficulty_pct: TrainerDifficulty | None = None
+    ghost: RiderGhost | None = None
 
 
 class ProfilesRemoveData(_StrictModel):
@@ -685,6 +723,16 @@ class EffortsStateMsg(_Envelope):
 class RecordsListMsg(_Envelope):
     type: Literal["records.list"]
     data: RecordsListData
+
+
+class GhostsListMsg(_Envelope):
+    type: Literal["ghosts.list"]
+    data: GhostsListData
+
+
+class GhostLoadedMsg(_Envelope):
+    type: Literal["ghost.loaded"]
+    data: GhostLoadedData
 
 
 class SessionSummaryMsg(_Envelope):
@@ -949,6 +997,8 @@ OutgoingMessage = Annotated[
     | ProfilesAddedMsg
     | EffortsStateMsg
     | RecordsListMsg
+    | GhostsListMsg
+    | GhostLoadedMsg
     | SessionSummaryMsg
     | SensorDiscoveredMsg
     | TrainerStateMsg
@@ -1012,6 +1062,8 @@ AnyMessage = Annotated[
     | ProfilesAddedMsg
     | EffortsStateMsg
     | RecordsListMsg
+    | GhostsListMsg
+    | GhostLoadedMsg
     | SessionSummaryMsg
     | SensorDiscoveredMsg
     | TrainerStateMsg

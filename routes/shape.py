@@ -49,6 +49,12 @@ def same_road(a: str, b: str) -> bool:
     )
 
 
+def road_length_m(road: str) -> float | None:
+    """From its fingerprint. None if that can't be understood."""
+    read = _read(road)
+    return read and read[1]
+
+
 @lru_cache(maxsize=1024)
 def _read(text: str) -> tuple[str, float, list[tuple[float, float, float]]] | None:
     try:

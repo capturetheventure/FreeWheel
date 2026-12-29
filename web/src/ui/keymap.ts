@@ -12,6 +12,7 @@ export type Action =
   | 'devices'
   | 'routes'
   | 'workouts'
+  | 'ghosts'
   | 'riders'
   | 'skip'
   | 'leave'
@@ -113,6 +114,13 @@ export const KEYS: readonly KeyBinding[] = [
     label: '`P`',
     does: 'Before a ride: choose a workout',
     on: { start: 'Choose a workout' },
+  },
+  {
+    action: 'ghosts',
+    keys: ['g'],
+    label: '`G`',
+    does: 'Before a ride: choose the ghost, if there is an earlier ride on the route',
+    on: { start: 'Choose the ghost, if there is an earlier ride' },
   },
   {
     action: 'riders',

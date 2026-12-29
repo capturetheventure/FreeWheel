@@ -17,7 +17,8 @@ import { openCurtainWhenReady } from './render/curtain';
 import { LoadingState } from './render/loading';
 import { createRenderSurface } from './render/renderer';
 import { Stage } from './render/stage';
-import { createRider, KITS, kitSetting } from './rider';
+import { createGhost, createRider, KITS, kitSetting } from './rider';
+import { GhostRide } from './ride/ghostRide';
 import { RouteTest } from './ride/routeTest';
 import { RideState } from './ride/rideState';
 import { asOneRoad } from './route/retrace';
@@ -120,12 +121,18 @@ async function main(): Promise<void> {
     kit: KITS[figure.kit].kit,
     body: { heightM: figure.heightCm / 100 },
   });
+  // The same body, so little of it has to be made twice.
+  const ghost = createGhost({ scene, body: { heightM: figure.heightCm / 100 } });
+  const ghostRide = new GhostRide(ghost);
   const dress = () => {
     const before = figure;
     figure = ui.state.rider;
     const { kit, heightCm } = figure;
     if (kit !== before.kit) rider.setKit(KITS[kit].kit);
-    if (heightCm !== before.heightCm) void rider.setBody({ heightM: heightCm / 100 });
+    if (heightCm !== before.heightCm) {
+      void rider.setBody({ heightM: heightCm / 100 });
+      void ghost.setBody({ heightM: heightCm / 100 });
+    }
   };
   ui.subscribe(dress);
   const crossfade = new Crossfade(canvas, undefined, () => loading.done());
@@ -143,13 +150,18 @@ async function main(): Promise<void> {
       supplies ??= createSupplies(slices(), (share) => loading.progress(before * share));
       supplies.catch(() => void (supplies = null));
       const options = { ...asked, look, renderer, scene, camera: chase.camera, supplies: await supplies };
-      await rider.ready; // so that its shaders are made with the world's
+      // So that their shaders are made with the world's.
+      await Promise.all([rider.ready, ghost.ready]);
+      ghost.rehearse();
       const onProgress = (share: number) => {
         // One that was given up may still get here once.
         if (!signal.aborted) loading.progress(before + (1 - before) * share);
       };
       const world = await createWorld({ ...options, route, at: reported, onProgress }, slices(signal));
-      const setLook = (next: LookName) => world.setLook(next, (share) => loading.progress(share));
+      const setLook = (next: LookName) => {
+        ghost.rehearse();
+        return world.setLook(next, (share) => loading.progress(share));
+      };
       return { ...world, setLook, route };
     },
     (_, { route }) => {
@@ -208,6 +220,9 @@ async function main(): Promise<void> {
         reported = message.data.route_position_m ?? 0;
         lastTelemetry = message;
         ride.receive(message, performance.now() / 1000);
+        break;
+      case 'ghost.loaded':
+        ghostRide.load(message.data);
         break;
     }
   });
@@ -305,6 +320,15 @@ async function main(): Promise<void> {
       powerW: moving.power,
       ftpW: ui.state.rider.ftpW,
     });
+    ghostRide.update({
+      dt,
+      route,
+      world: current,
+      ride,
+      rideId: testing || far ? null : (lastTelemetry?.data.ride_id ?? null),
+      rider: position,
+      ftpW: ui.state.rider.ftpW,
+    });
     sound.update({
       speedMps: moving.speed,
       cadenceRpm: moving.cadence,
@@ -339,6 +363,7 @@ async function main(): Promise<void> {
     });
     current.setTier(tier());
     const draw = (dt: number) => {
+      ghostRide.shade(chase.camera.position, current.exposure());
       current.update({ dt, riderPosition: position, cameraPosition: chase.camera.position });
       current.render(chase.camera);
     };
@@ -368,7 +393,7 @@ async function main(): Promise<void> {
 
   if (import.meta.env.DEV) {
     // For poking at a running ride from the browser console.
-    Object.assign(window, { freewheel: { backend, renderer, scene, chase, camera, ride, test, rider, view, source, ui, stage, governor, loading, sound } });
+    Object.assign(window, { freewheel: { backend, renderer, scene, chase, camera, ride, test, rider, ghost, view, source, ui, stage, governor, loading, sound } });
   }
 }
 

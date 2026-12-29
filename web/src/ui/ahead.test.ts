@@ -125,3 +125,16 @@ it('agrees with the timing on every route that ships', async () => {
     }
   }
 });
+
+it('shows the ghost where it is in sight', () => {
+  const road = createRoadAhead(route([0, 4, 0, 0, 0, 0, 0, 0]));
+  const { rider, ghost } = road.view(1000, 400);
+  near(ghost!.x - rider.x, 400 / (VIEW_AHEAD_M + VIEW_BEHIND_M), 1e-6);
+  expect(road.view(1000, -150).ghost!.x).toBeLessThan(rider.x);
+  expect(road.view(1000, -VIEW_BEHIND_M - 1).ghost).toBeNull();
+  expect(road.view(1000, VIEW_AHEAD_M + 1).ghost).toBeNull();
+  expect(road.view(1000).ghost).toBeNull();
+  // Over the start line of a loop, but not beyond the end of a road.
+  expect(createRoadAhead(route([0, 0, 0, 0, 0, 0], true)).view(2900, 300).ghost).not.toBeNull();
+  expect(road.view(3900, 300).ghost).toBeNull();
+});

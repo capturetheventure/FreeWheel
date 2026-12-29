@@ -5,6 +5,7 @@ import type {
   ClientCommand,
   DeviceRole,
   EffortsState,
+  GhostsList,
   ProtocolError,
   RemoteButton,
   RemoteState,
@@ -28,6 +29,7 @@ import type { ConnectionStatus, TelemetrySource } from '../net/source';
 import { CalmFigures } from './calm';
 import { holdsPower } from './devices';
 import type { KitName } from '../rider/kit';
+import { ghostsFor, GhostWatch, type GhostLook } from './ghost';
 import { RiderBook, type Riders } from './riders';
 import {
   LIMITS,
@@ -73,6 +75,7 @@ export type Panel =
   | 'rides'
   | 'routes'
   | 'workouts'
+  | 'ghosts'
   | 'leave'
   | 'settings'
   | 'riders'
@@ -124,6 +127,10 @@ export interface AppState {
   efforts: EffortsState | null;
   /** Every rider's, on every route. The same goes for them. */
   bestLaps: BestLap[] | null;
+  /** The earlier rides on the route that can ride along, every rider's. The same goes for them. */
+  ghosts: GhostsList | null;
+  /** How the ride compares with the one riding along. `null` without one. */
+  ghost: GhostLook | null;
   /** The same three as for routes. */
   addingWorkout: boolean;
   choosingWorkout: { id: string | null } | null;
@@ -191,6 +198,7 @@ export class AppModel {
   private latest: TelemetryState | null = null;
   private calm = new CalmFigures();
   private shown: TelemetryState | null = null;
+  private gap: GhostLook | null = null;
   private lastRefresh = -Infinity;
   private summaryAt = -Infinity;
   /** Set until the first telemetry after connecting has been compared with what we knew. */
@@ -207,6 +215,7 @@ export class AppModel {
   /** To be tested as soon as it is there: a route of the list, or `null` for whichever is chosen. */
   private testWanted: { id: string | null } | null = null;
   private readonly book: RiderBook;
+  private readonly ghost = new GhostWatch();
   private backToRides = false;
   /** The rider of this browser alone, less the kit. For a bridge without profiles. */
   private local: Settings['rider'];
@@ -244,6 +253,8 @@ export class AppModel {
       workout: null,
       efforts: null,
       bestLaps: null,
+      ghosts: null,
+      ghost: null,
       addingWorkout: false,
       choosingWorkout: null,
       addedWorkout: null,
@@ -546,6 +557,21 @@ export class AppModel {
     this.send({ type: 'workouts.remove', data: { workout_id: id } });
   }
 
+  // The ghost
+
+  /** Only if there is a ride to choose. */
+  get canChooseGhost(): boolean {
+    const { session, summary, ghosts, route, riders } = this.current;
+    const ready = session === 'not_started' && summary === null;
+    return ready && ghostsFor(ghosts, route, riders?.activeId).length > 0;
+  }
+
+  /** `off`, `best` or a ride. */
+  chooseGhost(ghost: string): void {
+    this.setRider({ ghost });
+    this.open(null);
+  }
+
   skipSegment(): void {
     const segment = this.current.workout?.segment;
     if (!this.inWorkout || segment == null) return;
@@ -625,6 +651,7 @@ export class AppModel {
     if (panel === 'stop' && this.current.session === 'not_started') return;
     if (panel === 'routes' && !this.canChooseRoute) return;
     if (panel === 'workouts' && !this.canChooseWorkout) return;
+    if (panel === 'ghosts' && !this.canChooseGhost) return;
     if (panel === 'leave' && !this.inWorkout) return;
     if (panel === 'riders' && !this.canSeeRider) return;
     this.set({ panel });
@@ -818,7 +845,7 @@ export class AppModel {
     }
     this.downloadFailed('The connection was lost before the file arrived. Try again.');
     this.set({
-      ...{ connection, telemetry: null, efforts: null },
+      ...{ connection, telemetry: null, efforts: null, ghost: null },
       ...{ addingRoute: false, choosingRoute: null },
       ...{ addingWorkout: false, choosingWorkout: null },
       addingRider: false,
@@ -852,6 +879,10 @@ export class AppModel {
         return this.set({ efforts: message.data });
       case 'records.list':
         return this.set({ bestLaps: message.data.laps });
+      case 'ghosts.list':
+        return this.set({ ghosts: message.data });
+      case 'ghost.loaded':
+        return this.ghost.load(message.data, this.current.route);
       case 'profiles.list':
         return this.book.onList(message.data.profiles);
       case 'profiles.added':
@@ -970,6 +1001,7 @@ export class AppModel {
   private onTelemetry(telemetry: TelemetryState): void {
     this.latest = telemetry;
     this.shown = this.calm.next(telemetry);
+    this.gap = this.ghost.look(telemetry);
     this.book.onTelemetry(telemetry.profile_id);
     const session = telemetry.session_state;
     const known = this.current.session;
@@ -1148,7 +1180,7 @@ export class AppModel {
 
   private refresh(): void {
     this.lastRefresh = this.now();
-    this.set({ telemetry: this.shown });
+    this.set({ telemetry: this.shown, ghost: this.gap });
   }
 
   private save(): void {
@@ -1185,7 +1217,7 @@ const withoutRide = (panel: Panel): Panel =>
   panel === 'stop' || panel === 'leave' ? null : panel;
 
 const isForSetup = (panel: Panel): boolean =>
-  panel === 'routes' || panel === 'workouts' || panel === 'riders';
+  panel === 'routes' || panel === 'workouts' || panel === 'ghosts' || panel === 'riders';
 
 function isInForce({ mode, watts }: Resistance, trainer: TrainerState): boolean {
   return mode === 'course'

@@ -68,7 +68,7 @@ const OLD = {
   'freewheel.settings': { rider: { riderKg: 82, bikeKg: 9, ftpW: 240 }, ergWatts: 180 },
   'freewheel.view': { kit: 'green' },
 };
-const OLD_RIDER = { riderKg: 82, bikeKg: 9, ftpW: 240, heightCm: 180, kit: 'green', autoPause: true, difficultyPct: 100 };
+const OLD_RIDER = { riderKg: 82, bikeKg: 9, ftpW: 240, heightCm: 180, kit: 'green', autoPause: true, difficultyPct: 100, ghost: 'best' };
 
 /** Opens the page. */
 function open(bridge: Bridge, { store } = browser(), kit?: KitName) {
@@ -196,7 +196,7 @@ async function withTwo(items: Record<string, unknown> = OLD, kit?: KitName) {
   await page.connect();
   const anna = {
     ...{ riderKg: 60, bikeKg: 7, ftpW: 190, heightCm: 168, kit: 'white' as const },
-    ...{ autoPause: true, difficultyPct: 100 },
+    ...{ autoPause: true, difficultyPct: 100, ghost: 'best' },
   };
   page.model.open('riders');
   page.model.addRider('Anna', anna);
@@ -298,7 +298,7 @@ it('gives a rider remembered by an older page the settings that are new since', 
   expect(page.active()).toBe('Tom');
   expect(page.model.state.rider).toEqual(OLD_RIDER);
   expect(page.model.state.riders!.profiles).toEqual([
-    { ...profile, height_cm: 180, auto_pause: true, trainer_difficulty_pct: 100 },
+    { ...profile, height_cm: 180, auto_pause: true, trainer_difficulty_pct: 100, ghost: 'best' },
   ]);
 
   // Damaged: the next best is a new rider, not one with holes.

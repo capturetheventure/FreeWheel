@@ -16,7 +16,7 @@ from pathlib import Path
 from routes.climbs import Climb
 from routes.gpx import Biome, RouteError, RouteProblem
 from routes.route import Route, RoutePoint, build_route, load_route
-from routes.shape import same_road
+from routes.shape import road_length_m, same_road
 
 _DATA = Path(__file__).parent / "data"
 
@@ -50,5 +50,6 @@ __all__ = [
     "RouteProblem",
     "build_route",
     "load_route",
+    "road_length_m",
     "same_road",
 ]

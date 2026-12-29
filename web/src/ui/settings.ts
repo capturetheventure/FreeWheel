@@ -18,6 +18,8 @@ export interface Rider {
   autoPause: boolean;
   /** How much of the hills the trainer lets them feel. */
   difficultyPct: number;
+  /** Who rides along; see `ghost.ts`. */
+  ghost: string;
 }
 
 export interface Settings {
@@ -40,7 +42,7 @@ export const LIMITS = {
 export const DEFAULTS: Settings & { rider: Rider } = {
   rider: {
     ...{ riderKg: 75, bikeKg: 8, ftpW: 200, heightCm: 180, kit: DEFAULT_KIT_NAME },
-    ...{ autoPause: true, difficultyPct: 100 },
+    ...{ autoPause: true, difficultyPct: 100, ghost: 'best' },
   },
   ergWatts: 150,
 };

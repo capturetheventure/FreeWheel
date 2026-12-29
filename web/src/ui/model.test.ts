@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAND_IN_ROUTE_ID } from '../net/freeRideWorld';
+import { parseProfile } from '../net/protocol';
 import type {
   ClientCommand,
   ErrorCode,
@@ -150,6 +151,34 @@ it('knows the climbs under way only while the bridge is there', () => {
   expect(model.state.efforts).toBeNull();
   connect();
   expect(model.state.bestLaps).toHaveLength(1);
+});
+
+it('offers a ghost once there is a ride to choose, and compares with the one that rides along', () => {
+  const { model, emit, telemetry, lastData, drop } = setup();
+  const route = { ...createDemoRoute(), id: 'loop' };
+  emit('route.loaded', route);
+  emit('profiles.list', { profiles: [parseProfile({ id: 'anna', name: 'Anna', rider_mass_kg: 60, bike_mass_kg: 8, ftp_w: 200 })] });
+  if (model.state.riders!.activeId === null) model.chooseRider('anna');
+  expect(model.state.rider.ghost).toBe('best');
+  model.open('ghosts');
+  expect(model.state.panel).toBeNull();
+  const ride = { ride_id: 'a', profile_id: 'anna', started_at: '', duration_s: 90, distance_m: 900, lap_s: null, best: true };
+  emit('ghosts.list', { route_id: 'loop', rides: [ride] });
+  model.open('ghosts');
+  expect(model.state.panel).toBe('ghosts');
+  model.chooseGhost('a');
+  expect(model.state.panel).toBeNull();
+  vi.advanceTimersByTime(1000);
+  expect(lastData()).toEqual({ profile_id: 'anna', ghost: 'a' });
+
+  const seconds = Array.from({ length: 91 }, (_, s) => s);
+  const track = { distance_m: seconds.map((s) => s * 10), cadence_rpm: seconds, power_w: seconds };
+  emit('ghost.loaded', { for_ride: 'now', ghost: { ride_id: 'a', started_at: '', ...track } });
+  const riding = { session_state: 'riding', ride_id: 'now', profile_id: 'anna' } as const;
+  telemetry({ ...riding, session_elapsed_s: 40, distance_m: 300, route_position_m: 300 });
+  expect(model.state.ghost).toEqual({ behindS: 10, beyond: false, aheadM: 100 });
+  drop();
+  expect(model.state.ghost).toBeNull();
 });
 
 it('follows the bridge, not its own buttons', () => {

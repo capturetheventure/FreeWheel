@@ -241,7 +241,7 @@ ERG, so the trainer is flat in a pause and after the ride.
 ## Who is riding
 
 Everybody who rides here has a profile: name, weight, bike weight, FTP, height,
-kit, auto-pause and trainer difficulty.
+kit, auto-pause, trainer difficulty and ghost.
 They are in `~/FreeWheel/profiles.json` (`--profiles-file` changes that), so they are the
 same in every browser. Clients change them with `profiles.*`; which rider is active is up
 to each client. `bridge/profile_store.py` keeps the file and `bridge/profiles_desk.py`
@@ -274,6 +274,26 @@ lap gets a time, and the fastest of a rider is their record.
 
 `bridge/records.py` does the timing without any I/O, and `bridge/records_desk.py` connects
 it to the ride, the files and the clients.
+
+## The ghost
+
+On a route that the rider has ridden before, an earlier ride of theirs rides along
+(`ghosts.list`, `ghost.loaded`).
+
+- **Which one** is a setting of the rider: `off`, `best` (the default) or a certain ride. The
+  best is the one with the fastest first lap that counts, by the same times as the records.
+  Many rides end before the first lap does, so without one it is the ride that got furthest.
+- **The same road** counts, not the route's id, as for records. Simulated rides are ghosts
+  only with `--simulate`.
+- **Its way comes from the FIT file** (`recording.read_track`), one value for each second of
+  riding time. The file has whole seconds of the day and marks for the breaks. What was
+  ridden around a break and at the end is told from the distance and the speed, which comes
+  out right within about a tenth of a second.
+- **Everything is read in threads**: eight hours take about 0.1 s. If the best ride can't be
+  read, the next best takes its place, and without any there is no ghost.
+
+`bridge/ghosts.py` makes the choice without any I/O, and `bridge/ghost_desk.py` connects it to
+the ride, the files and the clients.
 
 ## Record a ride
 

@@ -264,6 +264,39 @@ export interface EffortsState {
 }
 
 /** A rider's fastest lap of a route. */
+/** An earlier ride on the route that can ride along as a ghost. */
+export interface GhostRide {
+  ride_id: string;
+  profile_id: string;
+  started_at: string;
+  duration_s: number;
+  distance_m: number;
+  /** Its first lap. `null`: not finished, or it doesn't count. */
+  lap_s: number | null;
+  best: boolean;
+}
+
+export interface GhostsList {
+  route_id: string;
+  rides: GhostRide[];
+}
+
+/** One value for every second of riding time, from 0 on. */
+export interface GhostTrackData {
+  ride_id: string;
+  started_at: string;
+  distance_m: number[];
+  cadence_rpm: number[];
+  power_w: number[];
+}
+
+export interface GhostLoaded {
+  /** The ride in progress it belongs to. */
+  for_ride: string;
+  /** `null`: there was one, and it has been put away. */
+  ghost: GhostTrackData | null;
+}
+
 export interface BestLap {
   route_id: string;
   profile_id: string;
@@ -435,6 +468,8 @@ export interface RiderSettings {
   auto_pause: boolean;
   /** How much of a course's gradient the trainer simulates for them, 0 to 100. */
   trainer_difficulty_pct: number;
+  /** Who rides along: `off`, `best`, or the id of a ride, which only counts on its own road. */
+  ghost: string;
 }
 
 export interface RiderProfile extends RiderSettings {
@@ -465,6 +500,8 @@ export type ServerMessage =
   | Envelope<'profiles.added', { profile_id: string }>
   | Envelope<'efforts.state', EffortsState>
   | Envelope<'records.list', { laps: BestLap[] }>
+  | Envelope<'ghosts.list', GhostsList>
+  | Envelope<'ghost.loaded', GhostLoaded>
   | Envelope<'session.summary', SessionSummary>
   | Envelope<'trainer.state', TrainerState>
   | Envelope<'remote.state', RemoteState>
@@ -650,6 +687,7 @@ function profileData({
   kit,
   auto_pause,
   trainer_difficulty_pct: pct,
+  ghost,
 }: Partial<RiderSettings>): object {
   return {
     ...(name === undefined ? {} : { name }),
@@ -660,6 +698,7 @@ function profileData({
     ...(kit == null ? {} : { kit }),
     ...(auto_pause === undefined ? {} : { auto_pause }),
     ...(pct === undefined ? {} : { trainer_difficulty_pct: Math.round(finite(pct)) }),
+    ...(ghost === undefined ? {} : { ghost }),
   };
 }
 
@@ -788,6 +827,25 @@ const PARSERS: Record<ServerMessage['type'], (d: Json) => ServerMessage['data']>
       };
     }),
   }),
+  'ghosts.list': (d): GhostsList => ({
+    route_id: str(d, 'route_id'),
+    rides: known(d.rides, (entry): GhostRide => {
+      const ride = object(entry, 'ride');
+      return {
+        ride_id: str(ride, 'ride_id'),
+        profile_id: str(ride, 'profile_id'),
+        started_at: str(ride, 'started_at'),
+        duration_s: num(ride, 'duration_s'),
+        distance_m: num(ride, 'distance_m'),
+        lap_s: optionalNum(ride, 'lap_s'),
+        best: ride.best === true,
+      };
+    }),
+  }),
+  'ghost.loaded': (d): GhostLoaded => ({
+    for_ride: str(d, 'for_ride'),
+    ghost: d.ghost == null ? null : parseGhost(object(d.ghost, 'ghost')),
+  }),
   'session.summary': (d): SessionSummary => ({
     label: optionalStr(d, 'label'),
     profile_id: optionalStr(d, 'profile_id'),
@@ -911,6 +969,22 @@ export function parseProfile(d: Json): RiderProfile {
     kit: optionalStr(d, 'kit'),
     auto_pause: d.auto_pause !== false,
     trainer_difficulty_pct: optionalNum(d, 'trainer_difficulty_pct') ?? 100,
+    ghost: optionalStr(d, 'ghost') ?? 'best',
+  };
+}
+
+function parseGhost(d: Json): GhostTrackData {
+  const column = (name: 'distance_m' | 'cadence_rpm' | 'power_w') =>
+    array(d, name).map((value) => {
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+      throw new Malformed(`${name} has something that isn't a number`);
+    });
+  return {
+    ride_id: str(d, 'ride_id'),
+    started_at: str(d, 'started_at'),
+    distance_m: column('distance_m'),
+    cadence_rpm: column('cadence_rpm'),
+    power_w: column('power_w'),
   };
 }
 

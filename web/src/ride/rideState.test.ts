@@ -129,3 +129,32 @@ it('closes up gently after a gap in the telemetry', () => {
   expect(fastest).toBeLessThan(13.1);
   expect(Math.abs(state.position - 300)).toBeLessThan(1);
 });
+
+it('keeps the riding time, which stands still in a pause, and the laps before', () => {
+  const state = new RideState();
+  state.setRoute(route);
+  const at = (t: number, elapsed: number | null, session: 'riding' | 'paused', distance = 0) => {
+    const message = frame(t, route.wrap(distance), 0);
+    Object.assign(message.data, { session_elapsed_s: elapsed, session_state: session, distance_m: distance });
+    state.receive(message, t);
+    for (let k = 0; k < 3; k++) state.update(1 / 60, t + k / 60);
+  };
+  let before = 0;
+  for (let i = 0; i <= 100; i++) {
+    at(i / 20, i / 20, 'riding');
+    expect(state.elapsed).toBeGreaterThanOrEqual(before);
+    before = state.elapsed;
+  }
+  expect(state.elapsed).toBeCloseTo(5, 1);
+  for (let i = 1; i <= 60; i++) at(5 + i / 20, 5.02, 'paused');
+  expect(state.elapsed).toBeCloseTo(5.02, 1);
+  // Another ride starts from nothing, and a page opened in the third lap knows of two.
+  at(9, 0.05, 'riding');
+  expect(state.elapsed).toBeLessThan(0.2);
+  const opened = new RideState();
+  opened.setRoute(route);
+  const message = frame(1, 300, 0);
+  message.data.distance_m = 2 * route.length + 300;
+  opened.receive(message, 1);
+  expect(opened.lapsBefore).toBeCloseTo(2 * route.length);
+});

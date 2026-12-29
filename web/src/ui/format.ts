@@ -27,6 +27,10 @@ export function formatDuration(seconds: number | null): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+/** A difference: `12 s`, `1:05 min`. */
+export const inWords = (seconds: number): string =>
+  seconds < 60 ? `${seconds} s` : `${formatDuration(seconds)} min`;
+
 /** A setting such as a weight: no trailing zero. */
 export const formatPlain = (value: number): string => String(Math.round(value * 10) / 10);
 

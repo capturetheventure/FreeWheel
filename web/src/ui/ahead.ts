@@ -45,12 +45,15 @@ export interface View {
   line: string;
   /** The rider, as fractions from the left and from the bottom. */
   rider: { x: number; y: number };
+  /** The ghost, if it is in sight. */
+  ghost: { x: number; y: number } | null;
   /** Where a route that isn't a loop ends, if in sight. */
   finishX: number | null;
 }
 
 export interface RoadAhead {
-  view(positionM: number): View;
+  /** `ghostAheadM`: how far ahead of the rider the ghost is, below 0 behind. */
+  view(positionM: number, ghostAheadM?: number | null): View;
   /** The climb or descent the rider is on, or else the next one. */
   cue(positionM: number): Cue;
   /** To the end of the route, or of the lap. */
@@ -122,7 +125,7 @@ export function createRoadAhead(data: RouteLoaded): RoadAhead {
       };
     },
 
-    view(positionM) {
+    view(positionM, ghostAheadM = null) {
       const at = route.wrap(positionM);
       const from = isLoop ? at - VIEW_BEHIND_M : Math.max(0, at - VIEW_BEHIND_M);
       const left = at - VIEW_BEHIND_M;
@@ -160,10 +163,13 @@ export function createRoadAhead(data: RouteLoaded): RoadAhead {
           `M${a.toFixed(1)} 100L${run.map(point).join('L')}L${b.toFixed(1)} 100Z`;
         start = k;
       }
+      const ghostAt = ghostAheadM === null ? null : at + ghostAheadM;
+      const seen = ghostAt !== null && ghostAt >= from && ghostAt <= to;
       return {
         shades,
         line: `M${samples.map(point).join('L')}`,
         rider: { x: x(at), y: y(elevation(at)) },
+        ghost: seen ? { x: x(ghostAt), y: y(elevation(ghostAt)) } : null,
         finishX: !isLoop && length <= left + VIEW_M ? x(length) : null,
       };
     },

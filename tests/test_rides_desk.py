@@ -39,7 +39,7 @@ class Client:
 
     async def next_answer(self, after: str | None = None) -> str:
         """The type of the next message that isn't there to keep everybody up to date."""
-        ongoing = ("telemetry.state", "efforts.state", "records.list")
+        ongoing = ("telemetry.state", "efforts.state", "records.list", "ghosts.list")
         if after is not None:
             await self.next(after)
         async with asyncio.timeout(8):

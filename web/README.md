@@ -114,6 +114,7 @@ the same computer.
 | `D` | Devices |
 | `R` | Before a ride: choose the route |
 | `P` | Before a ride: choose a workout |
+| `G` | Before a ride: choose the ghost, if there is an earlier ride on the route |
 | `U` | Before a ride: choose who is riding |
 | `N` | In a workout: on to the next part |
 | `X` | In a workout: leave it and ride on |
@@ -185,7 +186,7 @@ src/
   main.ts      wires everything together; the frame loop
   net/         protocol types and parsing, bridge and mock sources
   route/       route geometry: position, heading, gradient at a distance
-  ride/        20 Hz telemetry -> smooth motion at display rate; the route test
+  ride/        20 Hz telemetry -> smooth motion at display rate; the ghost's way; the route test
   world/       road, land, plants, wildlife, roadside, sky, light, shadows, grading, air, particles
   rider/       rider and bike
   camera/      chase camera, and how the rider moves it
@@ -199,7 +200,7 @@ src/
 Data flows one way:
 
 ```
-TelemetrySource -> RideState -> Route.sample -> Rider, ChaseCamera, World
+TelemetrySource -> RideState -> Route.sample -> Rider, Ghost, ChaseCamera, World
        |-> AppModel -> screens
        \-> Photographer -> pictures, back to the bridge
 ```
@@ -209,6 +210,21 @@ TelemetrySource -> RideState -> Route.sample -> Rider, ChaseCamera, World
 **Scene coordinates:** 1 unit is 1 metre, `x` is east, `y` is elevation above
 sea level, `z` is south (north is `-z`). Headings are radians clockwise from
 north.
+
+**The ghost.** The bridge sends an earlier ride once, second by second. `ride/ghostTrack.ts`
+says where it was at any riding time, `ride/ghostRide.ts` puts it on the road, a metre from the
+rider's line towards the middle, and `rider/ghost.ts` is the figure: the rider's own body and
+bike, drawn see-through. Things to know when changing it:
+
+- It is drawn twice, first only its depth and then its colour, or the frame would show through
+  the legs. It shines by itself, scaled by `World.exposure()`, so that it looks the same at
+  noon and in the evening, and it neither casts nor catches a shadow.
+- It fades close to the rider and to the camera, far away and at the end of its ride. `shade`
+  comes before every picture, as the ride's photographs are taken from elsewhere.
+- `rehearse()` lets its shaders be made with those of a new world or light. Without that, the
+  first ghost would stop the picture for a moment.
+- The seconds between the two are worked out in `ui/ghost.ts` from the telemetry, not from the
+  figures on the road.
 
 **World** ([`world/types.ts`](src/world/types.ts)):
 `createWorld({ renderer, scene, camera, supplies, route, at, look?, sun? }, pause)`

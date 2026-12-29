@@ -1,5 +1,5 @@
 import type { BestLap, Effort, EffortsState, RouteLoaded, TelemetryState } from '../net/protocol';
-import { formatDuration } from './format';
+import { inWords } from './format';
 
 /** From here on to the foot of a climb, one sees what is coming. */
 const FORETOLD_M = 300;
@@ -71,9 +71,6 @@ export function resultOf({ time_s, best_s, counts, is_record }: Effort): string 
   if (is_record) return `New best${apart < 0 ? `, ${inWords(-apart)} faster` : ''}`;
   return apart > 0 ? `${inWords(apart)} off your best` : 'Just off your best';
 }
-
-const inWords = (seconds: number): string =>
-  seconds < 60 ? `${seconds} s` : `${formatDuration(seconds)} min`;
 
 /** One climb of a ride, or its laps. */
 export interface EffortGroup {

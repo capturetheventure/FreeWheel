@@ -128,6 +128,20 @@ routes shows your best lap of each.
 - **Records belong to the rides that set them.** If you delete a ride's files from `rides/`, its
   records are gone as well. Rides from before version 0.1.2 have none.
 
+## Your ghost
+
+Once you have ridden a route, your best ride on it rides along the next time: pale, see-through
+and a metre beside you. It is the ride with the fastest first lap (or the fastest time, if the
+route isn't a loop). As long as you haven't finished one, it is the ride that got furthest.
+
+- **How far apart you are** stands above the road's figures in seconds, and where the ghost is
+  shows as a pale mark in the picture of the road ahead.
+- **A pause stops both of you.** Pauses in the earlier ride don't show either.
+- **It ends where the earlier ride ended**, and fades away there.
+- **Another ghost, or none:** **Ghost** (`G`) on the start screen has your earlier rides on this
+  route. It is only there once there is one. FreeWheel remembers the choice for each rider.
+- Rides from before version 0.1.2 can't be ghosts, and neither can those of other riders.
+
 ## After a ride
 
 You see yourself at the finish, with the ride's main figures. Below are your times on climbs and laps, the workout with how well

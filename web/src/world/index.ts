@@ -206,6 +206,7 @@ async function build(
     freeSight: trees.freeSight,
     roadHeight: (distance, across) => roadHeight(route, distance, across),
     ridingLine: ridingLine(biome.road),
+    exposure: () => biome.looks[lookName].exposure,
     isChipped: road.isChipped,
     ...(ground.land.shore && { shoreline: shorelineOf(route, ground.land.shore) }),
     update({ dt, riderPosition, cameraPosition }) {
