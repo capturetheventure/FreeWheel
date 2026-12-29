@@ -27,6 +27,8 @@ export interface Biome {
   road: RoadStyle;
   roadside: Roadside;
   atmosphere: Atmosphere;
+  /** Kangaroos, where they live. */
+  wildlife?: Wildlife;
   looks: Record<LookName, Look>;
 }
 
@@ -198,6 +200,36 @@ export interface Roadside {
   settle(site: RoadsideSite): Generator<void, void>;
   /** Whatever else stands or lies about: planted trees, bales, rocks. */
   scatter(site: RoadsideSite): Generator<void, void>;
+}
+
+// --- Wildlife ---------------------------------------------------------------------
+
+/** The kangaroos of a landscape, see `wildlife/`. */
+export interface Wildlife {
+  coat: Coat;
+  /** How far from the middle of the road they feed, at least and at most, metres. */
+  across: readonly [number, number];
+  /** How far apart they flee, metres: over open land each its own way, through a thicket on one narrow track. */
+  spread: number;
+  /** Whether that is ground for them: dry, and neither rock nor water. */
+  firm(ground: Ground, x: number, y: number, z: number): boolean;
+}
+
+/** Colours of a kangaroo. */
+export interface Coat {
+  /** Along the back, and those of one that is as different from it as they get. */
+  back: readonly [number, number];
+  belly: number;
+  /** Forehead and bridge of the nose, and the stripe along the cheek. */
+  face: number;
+  cheek: number;
+  /** Paws, toes, nose. */
+  dark: number;
+  /** Lower half of the tail. */
+  tail: number;
+  /** Relative to a red kangaroo: thickness of the body, and its size. */
+  build: number;
+  size: number;
 }
 
 // --- Air --------------------------------------------------------------------------

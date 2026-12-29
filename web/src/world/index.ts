@@ -21,6 +21,7 @@ import { createParticles } from './particles';
 import { createStock } from './plants/stock';
 import { createTrees } from './plants/trees';
 import type { World, WorldOptions } from './types';
+import { createKangaroos, createPads, planMobs } from './wildlife';
 
 export { QualityGovernor } from './look/quality';
 export type { LookName } from './look/looks';
@@ -84,6 +85,8 @@ async function build(
   /** How much of what comes after planning is done, 0 to 1. */
   const tell = (share: number) => onProgress?.(planning + (1 - planning) * share);
   const obstacles = createObstacles(plan);
+  const mobs = await inSlices(planMobs(route, ground, obstacles), pause);
+  obstacles.onPad = createPads(mobs);
   const plants = { viewer: uniform(new Vector3()), time: uniform(0), toSun: uniform(new Vector3()) };
 
   /** Light and lens: everything that is different at another time of day. */
@@ -143,12 +146,13 @@ async function build(
   const roadside = keep(createRoadside(route, ground, plan, textures));
   const trees = keep(createTrees(ground, terrain, obstacles, textures, stock, plants, plan.avenues));
   const grass = keep(createGrass(ground, terrain, obstacles, textures, plants));
-  const parts = [road, terrain, roadside, trees, grass, ...(landmarks ? [await landmarks.made] : []), ...(sea ? [sea] : [])];
+  const kangaroos = mobs.length > 0 ? keep(await inSlices(createKangaroos(ground, terrain, mobs, textures, light.sky.sunlight), pause)) : null;
+  const parts = [road, terrain, roadside, trees, grass, ...(landmarks ? [await landmarks.made] : []), ...(sea ? [sea] : []), ...(kangaroos ? [kangaroos] : [])];
   root.add(...parts.map((part) => part.object), ...light.objects);
 
   const versions = { middle: 0, far: 0 };
   /** Brings the land up to date with where the rider and the camera are. */
-  const follow = (rider: Vector3, eye: Vector3) => {
+  const follow = (rider: Vector3, eye: Vector3, dt = 0) => {
     const { sky } = light;
     sky.update(rider, eye);
     sea?.update(eye);
@@ -156,6 +160,7 @@ async function build(
     trees.update(rider, sky.lastCamera(), sky.shadows);
     grass.update(eye);
     roadside.update(rider);
+    kangaroos?.update(dt, rider, eye, tier);
     versions.middle = trees.versions.middle + roadside.version;
     versions.far = trees.versions.far + roadside.version;
     sky.shadows.draw(versions);
@@ -206,7 +211,7 @@ async function build(
     update({ dt, riderPosition, cameraPosition }) {
       plants.viewer.value.copy(cameraPosition);
       plants.time.value += dt;
-      follow(riderPosition, cameraPosition);
+      follow(riderPosition, cameraPosition, dt);
       light.particles.update(riderPosition, cameraPosition, TIERS[tier].particles);
     },
     async setLook(next, onProgress) {
@@ -224,6 +229,7 @@ async function build(
       forgetHidden(scene);
       plants.toSun.value.copy(light.sky.toSun);
       sea?.light(light.sky);
+      kangaroos?.light(light.sky.sunlight);
       road.setDamp(biome.looks[next].damp);
       if (entered) await prepare();
     },

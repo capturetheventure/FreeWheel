@@ -1,4 +1,5 @@
 import type { Route } from '../../../route/route';
+import type { Ground } from '../../ground';
 import { clamp, fbm, mix, noise2, smoothstep } from '../../noise';
 import type { Land } from '../biome';
 import { boundsOf } from './rocks';
@@ -145,6 +146,14 @@ export function coastLand(route: Route, lowest: number): CoastLand {
       return slab(x, z, y, 1);
     },
   };
+}
+
+/** Land that is neither rock nor beach, and far enough from the boulders on the shore. */
+export function firm(ground: Ground, x: number, y: number, z: number): boolean {
+  const { shore, slab } = ground.land as CoastLand;
+  const c = shore.inland(x, z);
+  if (y < shore.level + 2.2 || c < 30) return false;
+  return shore.rocky(x, z) < (c < 90 ? 0.08 : 0.5) && slab(x, z, y, 1) < 0.2;
 }
 
 /** Hillsides are hollow at the foot and rounded at the top; rock rises at once. */

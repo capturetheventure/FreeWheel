@@ -1,4 +1,5 @@
 import { DESERT_OAK, GHOST_GUM, MULGA, SALTBUSH, SPINIFEX } from '../../plants/species';
+import { RED_KANGAROO } from '../../wildlife/coats';
 import type { Biome } from '../biome';
 import { createDomes } from './domes';
 import { plant, turf } from './flora';
@@ -30,6 +31,10 @@ export const outback: Biome = {
     haze: 0.00005, mie: 2.4e-6, eye: 1500, bounce: [0.24, 0.1, 0.05], cloudShadow: 0.4, pollen: 0.25,
     clouds: { heaped: -1, veils: 0.14, steps: 120 },
     hills: { radius: 2400, always: true },
+  },
+  wildlife: {
+    coat: RED_KANGAROO, across: [9.5, 13.5], spread: 18,
+    firm: (ground, x, _y, z) => (ground.land as OutbackLand).rock(x, z) < -15,
   },
   looks: OUTBACK_LOOKS,
 };

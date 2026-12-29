@@ -22,7 +22,7 @@ const MAX_BYTES = 40_000;
 const FOLDER = fileURLToPath(new URL('../src/ui/pictures/', import.meta.url));
 const PORT = Number(process.env.PORT ?? 5198);
 
-/** Where along the route, 0 to 1, and which way the camera looks from there. */
+/** Where along the route, 0 to 1, and which way the camera looks from there. `calm` keeps kangaroos from running out of the picture. */
 const VIEWS = {
   'demo-loop': { at: 0.2 },
   'polder-ring': { at: 0.05 },
@@ -40,7 +40,7 @@ const VIEWS = {
 const LANDSCAPES = {
   countryside: { of: 'three-walls', at: 0.95 },
   alpine: { of: 'larch-pass', at: 0.65 },
-  outback: { of: 'ember-dome', at: 0.35 },
+  outback: { of: 'ember-dome', at: 0.8396, yaw: -0.6, lift: 0.12, distance: 4, calm: true },
   coast: { of: 'lantern-head', at: 0.8 },
 };
 
@@ -154,7 +154,7 @@ try {
   `);
   mkdirSync(FOLDER, { recursive: true });
   let total = 0;
-  for (const { name, of, at, yaw = 0, lift = 0.3, distance = 9 } of jobs) {
+  for (const { name, of, at, yaw = 0, lift = 0.3, distance = 9, calm = false } of jobs) {
     if (wanted.length > 0 && !wanted.includes(name)) continue;
     await run(`
       const { ui } = freewheel;
@@ -169,6 +169,12 @@ try {
     await until('freewheel.test.road');
     await run(`
       const { test } = freewheel;
+      const roos = freewheel.scene.getObjectByName('kangaroos')?.userData.mobs.flatMap((mob) => mob.roos) ?? [];
+      for (const roo of ${calm} ? roos : []) {
+        const { update } = roo;
+        // For all it knows, whoever is there is far away.
+        roo.update = (dt, _visitor, heightAt) => update.call(roo, dt, { x: 1e6, z: 0 }, heightAt);
+      }
       test.position = ${at} * test.road.length;
       Object.assign(test.camera.at, ${JSON.stringify({ yaw, lift, distance })});
     `);

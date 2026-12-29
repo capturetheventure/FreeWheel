@@ -25,3 +25,11 @@ export const ISLAND_PINE = 15;
 /** Shrubs: they may stand closer to the road than trees. */
 export const isLow = (species: number): boolean =>
   species === BUSH || species === DWARF_PINE || species === SALTBUSH || species === SPINIFEX || species === HEATH || species === WATTLE;
+
+/**
+ * How far around their middle plants are in the way of an animal at scale 1, metres.
+ * For trees with a bare trunk that is the trunk. Without a number: as far as any reaches.
+ */
+export const IN_THE_WAY: Readonly<Partial<Record<number, number>>> = {
+  [DESERT_OAK]: 0.7, [GHOST_GUM]: 0.8, [MULGA]: 2.9, [SALTBUSH]: 1.65, [SPINIFEX]: 1.1, [HEATH]: 3, [WATTLE]: 2.4, [ISLAND_PINE]: 2.9, [DWARF_PINE]: 2.4,
+};

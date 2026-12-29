@@ -1,9 +1,10 @@
 import { DWARF_PINE, HEATH, ISLAND_PINE, SALTBUSH, SPINIFEX, WATTLE } from '../../plants/species';
+import { WESTERN_GREY } from '../../wildlife/coats';
 import type { Biome } from '../biome';
 import { createRocks } from './boulders';
 import { plant, turf } from './flora';
 import { createCoastGroundMaterial } from './ground';
-import { coastLand, type CoastLand } from './land';
+import { coastLand, firm, type CoastLand } from './land';
 import { COAST_LOOKS } from './looks';
 import { roadside } from './roadside';
 import { createSea } from './sea';
@@ -37,5 +38,6 @@ export const coast: Biome = {
   },
   roadside,
   atmosphere,
+  wildlife: { coat: WESTERN_GREY, across: [9, 13], spread: 3.6, firm },
   looks: COAST_LOOKS,
 };

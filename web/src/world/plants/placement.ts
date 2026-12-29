@@ -2,7 +2,7 @@ import { CLEAR } from '../dimensions';
 import type { Ground } from '../ground';
 import { hash2 } from '../noise';
 import type { SurfacePoint } from '../terrain';
-import { isLow } from './species';
+import { IN_THE_WAY, isLow } from './species';
 
 /**
  * Where trees and bushes grow. Pure functions of the place, so the same route
@@ -28,6 +28,8 @@ export interface Plant {
 export interface Obstacles {
   /** Whether a circle touches a building, yard or anything else built. */
   blocked(x: number, z: number, radius: number): boolean;
+  /** Whether a plant that reaches so far would stand where animals feed and hop. Grass may grow there. */
+  onPad?(x: number, z: number, reach: number): boolean;
 }
 
 /** A tree somebody planted, rather than one that grew. */
@@ -95,6 +97,7 @@ export function plantCell(
       if (obstacles.blocked(x, z, bush ? 1.5 : 4)) continue;
 
       const scale = (0.72 + 0.5 * random(7)) * size * zoneScale;
+      if (obstacles.onPad?.(x, z, (IN_THE_WAY[species] ?? Infinity) * scale)) continue;
       plants.push({
         x,
         z,

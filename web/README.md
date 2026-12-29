@@ -186,7 +186,7 @@ src/
   net/         protocol types and parsing, bridge and mock sources
   route/       route geometry: position, heading, gradient at a distance
   ride/        20 Hz telemetry -> smooth motion at display rate; the route test
-  world/       road, land, plants, roadside, sky, light, shadows, grading, air, particles
+  world/       road, land, plants, wildlife, roadside, sky, light, shadows, grading, air, particles
   rider/       rider and bike
   camera/      chase camera, and how the rider moves it
   audio/       wind, tyres, chain, freehub, birds and signals, made by the browser
@@ -279,6 +279,17 @@ remove and free everything. The same route always gives the same world. Inside:
   is a small pass after the scene; in the haze of every material it cost 5 ms.
 - `particles/` has pollen, leaves, gnats and butterflies. They are functions of
   time and place, and stay clear of the line from the camera to the rider.
+- `wildlife/` has the kangaroos. `mobs.ts` decides once per route where they stand, two
+  to six together every kilometre or two, and a way out for each of them. Every metre
+  of it is checked against roads, water, rock, slopes and buildings, and no bush or
+  tree is planted on it or in the view from the road (`Obstacles.onPad`), so nothing has
+  to look where it hops. `roo.ts` is what one of them does: it feeds, looks up, flees,
+  and comes back once nobody is near. `pose.ts` holds it: a stance or a moment of a hop
+  becomes 16 bones that all turn in one plane. `body.ts` makes the body as one skin with
+  the means of the rider's (`rider/figure/solid.ts`), and `coatMaterial.ts` moves it in the
+  vertex shader, so that all of them take three draw calls. Their shadow is the body
+  pressed flat onto the ground: out there the maps are too coarse or too rarely redrawn.
+  `freewheel.scene.getObjectByName('kangaroos').userData.mobs` lists them in the console.
 - All textures are generated. `assets.ts` has slots for real photographs (sky,
   surfaces, leaves): put a file into `public/world/`, name it there, done.
 
@@ -286,7 +297,8 @@ remove and free everything. The same route always gives the same world. Inside:
 data and a few functions: the shape of the land and what covers it (`land`), which
 plants grow where (`flora`), the road's width, wear and lines (`road`), barriers,
 walls, signs and buildings (`roadside`), the air (`atmosphere`), the material of the
-ground, its version of each look, and optionally `landmarks`, meshes of its own, and a `sea`.
+ground, its version of each look, and optionally `landmarks`, meshes of its own, a `sea`,
+and `wildlife`: which kangaroos live there, how far from the road, and on what ground.
 The rest of the world asks the biome and never which one it is.
 
 - `countryside` has hills, fields and mixed woods. Where a route climbs, its roads run
