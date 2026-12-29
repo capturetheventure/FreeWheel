@@ -117,9 +117,12 @@ export class RiderBook {
 
   /** Becomes the active one when the bridge has confirmed it. */
   add(name: string, rider: Rider): boolean {
+    // They begin with their own best ride, whomever they were made from. Besides, a bridge from
+    // before the ghost would refuse a rider who has one.
+    const { ghost: _, ...settings } = settingsOf(rider);
     return this.host.send({
       type: 'profiles.add',
-      data: { name, ...(settingsOf(rider) as Omit<RiderSettings, 'name'>) },
+      data: { name, ...(settings as Omit<RiderSettings, 'name' | 'ghost'>) },
     });
   }
 

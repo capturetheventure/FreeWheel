@@ -235,6 +235,17 @@ it('switches everything at once, and each ride carries its rider', async () => {
   expect([tablet.active(), reloaded.active()]).toEqual(['Anna', 'Tom']);
 });
 
+it("doesn't give a new rider the ghost of the one they were made from", async () => {
+  const { bridge, page, anna } = await withTwo();
+  page.model.open('riders');
+  page.model.addRider('Eva', { ...anna, ghost: '2026-12-27_18-30-00_anna' });
+  await page.settle();
+  expect(page.active()).toBe('Eva');
+  expect(page.model.state.rider).toEqual(anna);
+  // Not even by name: a bridge from before there were ghosts would refuse the rider.
+  expect(bridge.last('profiles.add')).not.toHaveProperty('ghost');
+});
+
 it('keeps the rider during a ride, and shows whoever is riding in every window', async () => {
   const { bridge, page, anna, tomId, annaId } = await withTwo();
   const tablet = open(bridge);

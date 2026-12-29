@@ -571,7 +571,8 @@ export type ClientCommand =
   | { type: 'workouts.skip'; data: { segment: number } }
   | { type: 'workouts.leave' }
   | { type: 'profiles.get_list' }
-  | { type: 'profiles.add'; data: RiderSettings }
+  /** Without a ghost it is `best`. */
+  | { type: 'profiles.add'; data: Omit<RiderSettings, 'ghost'> }
   /** What is left out stays as it is. */
   | { type: 'profiles.change'; data: Partial<RiderSettings> & { profile_id: string } }
   | { type: 'profiles.remove'; data: { profile_id: string } }
