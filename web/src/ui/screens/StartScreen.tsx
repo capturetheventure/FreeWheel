@@ -10,7 +10,7 @@ import { WorkoutProfile } from '../components/WorkoutProfile';
 import { describeSlots, glance, holdsPower, nothingChosen } from '../devices';
 import { formatDistance, formatWhole } from '../format';
 import { createProfile } from '../profile';
-import { timeFor } from '../routes';
+import { steadyWatts, timeFor } from '../routes';
 import { useActions, useModel } from '../useModel';
 import { effortOf, formatLength, pictureOfWorkout } from '../workouts';
 import { QuitButton } from './ClosedScreen';
@@ -181,7 +181,7 @@ function Course({ route }: { route: RouteLoaded }) {
         <Fact name="Steepest" unit="%">
           {profile.steepestPct.toFixed(1)}
         </Fact>
-        {time && <Fact name="At a steady pace">{`about ${time}`}</Fact>}
+        {time && <Fact name={`At a steady ${formatWhole(steadyWatts(rider.ftpW))} W`}>{`about ${time}`}</Fact>}
       </dl>
       <ElevationProfile profile={profile} position={position} />
     </CoursePlate>

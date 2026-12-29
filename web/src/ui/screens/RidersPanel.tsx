@@ -283,7 +283,8 @@ function RiderForm({
           onChange={(cm) => change({ heightCm: Math.round(cm) })}
         />
         <p class="note field-wide">
-          FTP is the power held for about an hour; workouts are shares of it. The height changes
+          FTP is the power held for about an hour; workouts are shares of it, and the time
+          a route takes is reckoned at 70 % of it. The height changes
           only the figure on the road.
         </p>
         <KitPicker kit={rider.kit} onChoose={(kit) => change({ kit })} />

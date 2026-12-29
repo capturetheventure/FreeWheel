@@ -9,7 +9,9 @@ import {
   deviceStatus,
   errorTitle,
   firstChoice,
-  ROLE_NAMES,
+  jobName,
+  offeredRoles,
+  SLOT_NAMES,
 } from '../devices';
 import { useActions, useModel } from '../useModel';
 
@@ -57,7 +59,7 @@ function Slots() {
       <ul class="slots">
         {describeSlots(sensors, telemetry, trainer).map(({ role, who, status, tone }) => (
           <li key={role} class="slot" data-tone={tone}>
-            <span class="slot-role">{ROLE_NAMES[role]}</span>
+            <span class="slot-role">{SLOT_NAMES[role]}</span>
             <span class="slot-who">{who}</span>
             <span class="slot-status">{status}</span>
           </li>
@@ -138,8 +140,7 @@ function Nearby() {
 function Device({ device, all }: { device: DiscoveredDevice; all: DiscoveredDevice[] }) {
   const model = useActions();
   const inUse = device.state !== 'available';
-  // What it is used as always stays switchable, even if its roles were corrected since.
-  const roles = [...new Set([...device.roles, ...device.active_roles])];
+  const roles = offeredRoles(device, all);
   const signal = device.state === 'connected' ? null : describeSignal(device.rssi);
   const retryRole = device.active_roles[0];
   return (
@@ -211,7 +212,7 @@ function RoleToggle({
     >
       <span class="role-name">
         <Icon name={active ? 'check' : 'plus'} />
-        {ROLE_NAMES[role]}
+        {jobName(device, role)}
       </span>
       <span class="role-effect">
         {active ? 'Press to remove' : holder ? `Replaces ${holder.name}` : 'Press to use'}

@@ -19,6 +19,31 @@ export const ROLE_NAMES: Record<DeviceRole, string> = {
   speed: 'Speed',
 };
 
+/** What the ride gets from each job. */
+export const SLOT_NAMES: Record<DeviceRole, string> = { ...ROLE_NAMES, power_meter: 'Power' };
+
+/** What a trainer in use does anyway, so that there is nothing to choose. */
+const COMES_WITH_TRAINER: readonly DeviceRole[] = ['power_meter', 'cadence'];
+
+/** The jobs to offer for a device. What it is used as always stays switchable, even if its roles were corrected since. */
+export function offeredRoles(device: DiscoveredDevice, all: DiscoveredDevice[]): DeviceRole[] {
+  const roles = [...new Set([...device.roles, ...device.active_roles])];
+  if (!device.active_roles.includes('trainer')) return roles;
+  return roles.filter(
+    (role) =>
+      !COMES_WITH_TRAINER.includes(role) ||
+      device.active_roles.includes(role) ||
+      currentHolder(all, device, role) !== null,
+  );
+}
+
+/** A trainer can also be there just to measure, when something else controls it. */
+export function jobName(device: DiscoveredDevice, role: DeviceRole): string {
+  if (!COMES_WITH_TRAINER.includes(role) || !device.roles.includes('trainer')) return ROLE_NAMES[role];
+  const name = SLOT_NAMES[role];
+  return device.active_roles.includes('trainer') ? name : `${name} only`;
+}
+
 const ERROR_TITLES: Record<DeviceErrorReason, string> = {
   bluetooth_off: 'Bluetooth is off',
   bluetooth_denied: 'No permission to use Bluetooth',
@@ -52,6 +77,8 @@ export function describeSlots(
   const trainer = using('trainer');
   return ROLES.map((role): Slot => {
     const device = using(role);
+    // One device with two jobs is named once.
+    const same = device !== null && device === trainer && role !== 'trainer';
     if (device) {
       const reading =
         device.state !== 'connected'
@@ -59,7 +86,8 @@ export function describeSlots(
           : role === 'trainer'
             ? controlWords(control)
             : readingFor(role, telemetry);
-      return { role, device, who: device.name, ...stateWords(device, reading) };
+      const who = same ? 'Measured by the trainer' : device.name;
+      return { role, device, who, ...stateWords(device, reading) };
     }
     // Pedals that count their turns; the bridge prefers them to the trainer.
     const meter = using('power_meter');

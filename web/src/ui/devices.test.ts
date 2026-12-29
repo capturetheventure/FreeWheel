@@ -7,7 +7,9 @@ import {
   describeTrainer,
   firstChoice,
   glance,
+  jobName,
   nothingChosen,
+  offeredRoles,
 } from './devices';
 
 const device = (change: Partial<DiscoveredDevice>): DiscoveredDevice => ({
@@ -143,4 +145,33 @@ it('says at a glance whether a ride can start, or what is missing', () => {
   expect(see(sensors(trainer, lost))).toMatchObject({ title: 'Trainer connected', tone: 'bad' });
   const blocked = { controllable: false, control: 'blocked', problem: 'Busy.' } as TrainerState;
   expect(see(sensors(trainer), null, blocked).title).toBe('Trainer: not under control');
+});
+
+it('names a trainer once, even if its power was chosen as well', () => {
+  const both = device({ ...trainer, active_roles: ['trainer', 'power_meter'] });
+  const [first, power] = describeSlots(sensors(both), telemetry);
+  expect(first).toMatchObject({ who: 'KICKR' });
+  expect(power).toMatchObject({ who: 'Measured by the trainer', status: '212 W', tone: 'good' });
+});
+
+it('offers no jobs that a trainer in use does anyway', () => {
+  const roles = ['trainer', 'power_meter', 'cadence'] as const;
+  const idle = device({ id: 't', roles: [...roles] });
+  const used = device({ ...idle, active_roles: ['trainer'] });
+  expect(offeredRoles(idle, [idle])).toEqual(roles);
+  expect(offeredRoles(used, [used])).toEqual(['trainer']);
+  // To be taken back from another device, or given up again, they have to be there.
+  const pedals = device({ id: 'p', active_roles: ['power_meter'] });
+  expect(offeredRoles(used, [used, pedals])).toEqual(['trainer', 'power_meter']);
+  const both = device({ ...used, active_roles: ['trainer', 'power_meter'] });
+  expect(offeredRoles(both, [both])).toEqual(['trainer', 'power_meter']);
+});
+
+it('tells the power of a trainer from a power meter', () => {
+  const both = device({ roles: ['trainer', 'power_meter'] });
+  expect(jobName(both, 'power_meter')).toBe('Power only');
+  expect(jobName(both, 'cadence')).toBe('Cadence only');
+  expect(jobName(both, 'trainer')).toBe('Trainer');
+  expect(jobName({ ...both, active_roles: ['trainer'] }, 'power_meter')).toBe('Power');
+  expect(jobName(device({ roles: ['power_meter'] }), 'power_meter')).toBe('Power meter');
 });

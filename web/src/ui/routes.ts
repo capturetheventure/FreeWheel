@@ -34,9 +34,12 @@ export function pictureOf({
 /** For the rider asked about last. Hundreds of long routes take a second to go through. */
 const reckoned = new WeakMap<Course, { by: string; seconds: number | null }>();
 
+/** What a rider keeps up for hours. */
+export const steadyWatts = (ftpW: number): number => ftpW * STEADY_SHARE_OF_FTP;
+
 /** How long a rider needs for a course at a pace they could keep up for hours. */
 export function steadySeconds(course: Course, { riderKg, bikeKg, ftpW }: Rider): number | null {
-  const pace = { massKg: riderKg + bikeKg, powerW: ftpW * STEADY_SHARE_OF_FTP };
+  const pace = { massKg: riderKg + bikeKg, powerW: steadyWatts(ftpW) };
   const by = `${pace.massKg} ${pace.powerW}`;
   const known = reckoned.get(course);
   if (known?.by === by) return known.seconds;
