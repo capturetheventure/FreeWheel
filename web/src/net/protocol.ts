@@ -219,6 +219,57 @@ export interface WorkoutResult {
   suggested_ftp_w: number | null;
 }
 
+export type EffortKind = 'climb' | 'lap';
+
+/** One go at a climb or a lap (at the whole route, if it isn't a loop), from end to end. */
+export interface Effort {
+  kind: EffortKind;
+  name: string;
+  /** From 1. */
+  lap: number;
+  /** On the route. */
+  start_m: number;
+  length_m: number;
+  /** Riding time. */
+  started_at_s: number;
+  time_s: number;
+  paused: boolean;
+  /** Could be a record: no pause cost it that. */
+  counts: boolean;
+  /** The time to beat back then; `null` if there was none. */
+  best_s: number | null;
+  is_record: boolean;
+}
+
+export interface EffortUnderWay {
+  kind: EffortKind;
+  /** Which of the route's `climbs`; `null` for a lap. */
+  climb: number | null;
+  name: string;
+  lap: number;
+  started_at_s: number;
+  /** Compared with the best time, in whole seconds. Below 0: ahead. `null` without one. */
+  behind_s: number | null;
+  paused: boolean;
+}
+
+/** The climbs and laps of the ride in progress. */
+export interface EffortsState {
+  under_way: EffortUnderWay[];
+  /** Those that ended a moment ago. */
+  finished: Effort[];
+  /** One for each of the route's `climbs`. */
+  climb_bests_s: (number | null)[];
+  lap_best_s: number | null;
+}
+
+/** A rider's fastest lap of a route. */
+export interface BestLap {
+  route_id: string;
+  profile_id: string;
+  time_s: number;
+}
+
 /** What came of a ride. Sent once, when it ends. */
 export interface SessionSummary {
   label: string | null;
@@ -241,6 +292,8 @@ export interface SessionSummary {
   /** `null` unless saved. */
   ride_id: string | null;
   workout: WorkoutResult | null;
+  /** In the order they ended. None from a bridge that doesn't time them. */
+  efforts: Effort[];
 }
 
 /** What a picture shows. A ride has at most one of each. */
@@ -273,6 +326,7 @@ export interface Ride {
   elevation_gain_m: number | null;
   file_path: string;
   screenshots: RideScreenshot[];
+  efforts: Effort[];
 }
 
 /** Newest first. */
@@ -314,6 +368,15 @@ export interface RoutePoint {
 /** What the land beside the road looks like. */
 export type BiomeName = 'countryside' | 'alpine' | 'outback' | 'coast';
 
+/** One that is worth a name and a time. */
+export interface RouteClimb {
+  name: string;
+  start_m: number;
+  /** On a loop it may reach into the next lap. */
+  length_m: number;
+  gain_m: number;
+}
+
 /** Sent on connect and when the route changes; never in a free ride. */
 export interface RouteLoaded {
   id: string;
@@ -324,6 +387,8 @@ export interface RouteLoaded {
   biome?: BiomeName;
   /** On a loop the last point repeats the first. `Route` also accepts loops that don't. */
   points: RoutePoint[];
+  /** In the order of their feet. Left out by a bridge that doesn't know them. */
+  climbs?: RouteClimb[];
 }
 
 /** `standard`: comes with FreeWheel. `own`: from the rider's folder. `given`: on the command line. */
@@ -398,6 +463,8 @@ export type ServerMessage =
   | Envelope<'profiles.list', { profiles: RiderProfile[] }>
   /** To the window that added it, after the list it is in. */
   | Envelope<'profiles.added', { profile_id: string }>
+  | Envelope<'efforts.state', EffortsState>
+  | Envelope<'records.list', { laps: BestLap[] }>
   | Envelope<'session.summary', SessionSummary>
   | Envelope<'trainer.state', TrainerState>
   | Envelope<'remote.state', RemoteState>
@@ -691,6 +758,36 @@ const PARSERS: Record<ServerMessage['type'], (d: Json) => ServerMessage['data']>
     workout_left_s: optionalNum(d, 'workout_left_s'),
     next_target_w: optionalNum(d, 'next_target_w'),
   }),
+  'efforts.state': (d): EffortsState => ({
+    under_way: known(d.under_way, (entry) => {
+      const e = object(entry, 'effort');
+      const kind = oneOf(EFFORT_KINDS, e.kind);
+      return (
+        kind && {
+          kind,
+          climb: optionalNum(e, 'climb'),
+          name: str(e, 'name'),
+          lap: num(e, 'lap'),
+          started_at_s: num(e, 'started_at_s'),
+          behind_s: optionalNum(e, 'behind_s'),
+          paused: e.paused === true,
+        }
+      );
+    }),
+    finished: parseEfforts(d.finished),
+    climb_bests_s: known(d.climb_bests_s, (time) => (typeof time === 'number' ? time : null)),
+    lap_best_s: optionalNum(d, 'lap_best_s'),
+  }),
+  'records.list': (d) => ({
+    laps: known(d.laps, (entry): BestLap => {
+      const lap = object(entry, 'lap');
+      return {
+        route_id: str(lap, 'route_id'),
+        profile_id: str(lap, 'profile_id'),
+        time_s: num(lap, 'time_s'),
+      };
+    }),
+  }),
   'session.summary': (d): SessionSummary => ({
     label: optionalStr(d, 'label'),
     profile_id: optionalStr(d, 'profile_id'),
@@ -707,6 +804,7 @@ const PARSERS: Record<ServerMessage['type'], (d: Json) => ServerMessage['data']>
     save_error: optionalStr(d, 'save_error'),
     ride_id: optionalStr(d, 'ride_id'),
     workout: parseWorkoutResult(d.workout),
+    efforts: parseEfforts(d.efforts),
   }),
   'trainer.state': (d): TrainerState => ({
     controllable: d.controllable === true,
@@ -839,8 +937,32 @@ function parseRide(d: Json): Ride {
       const moment = oneOf(MOMENTS, shot.moment);
       return moment && { moment, file_path: str(shot, 'file_path') };
     }),
+    efforts: parseEfforts(d.efforts),
   };
 }
+
+const EFFORT_KINDS = ['climb', 'lap'] as const satisfies EffortKind[];
+
+const parseEfforts = (value: unknown): Effort[] =>
+  known(value, (entry) => {
+    const e = object(entry, 'effort');
+    const kind = oneOf(EFFORT_KINDS, e.kind);
+    return (
+      kind && {
+        kind,
+        name: str(e, 'name'),
+        lap: num(e, 'lap'),
+        start_m: num(e, 'start_m'),
+        length_m: num(e, 'length_m'),
+        started_at_s: num(e, 'started_at_s'),
+        time_s: num(e, 'time_s'),
+        paused: e.paused === true,
+        counts: e.counts !== false,
+        best_s: optionalNum(e, 'best_s'),
+        is_record: e.is_record === true,
+      }
+    );
+  });
 
 /** `undefined` with a segment we can't show: leaving it out would be another workout. */
 function parseWorkoutInfo(d: Json): WorkoutInfo | undefined {
@@ -928,6 +1050,15 @@ function parseRoute(d: Json): RouteLoaded {
     is_loop: d.is_loop === true,
     biome: parseBiome(d),
     points,
+    climbs: known(d.climbs, (entry): RouteClimb => {
+      const climb = object(entry, 'climb');
+      return {
+        name: str(climb, 'name'),
+        start_m: num(climb, 'start_m'),
+        length_m: num(climb, 'length_m'),
+        gain_m: num(climb, 'gain_m'),
+      };
+    }),
   };
 }
 

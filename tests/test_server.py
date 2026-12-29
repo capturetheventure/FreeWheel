@@ -30,6 +30,7 @@ from bridge.messages import parse_any
 from bridge.pairings import Pairing, PairingStore
 from bridge.profile_store import ProfileStore
 from bridge.profiles_desk import ProfilesDesk
+from bridge.records_desk import RecordsDesk
 from bridge.rides import RideLibrary
 from bridge.rides_desk import RidesDesk
 from bridge.route_library import MAX_FILE_BYTES, RouteLibrary
@@ -112,6 +113,14 @@ async def _dispatch(raw: str, state: FusedState | None = None) -> tuple[FusedSta
             ProfileStore(server.DEFAULT_PROFILES_FILE),
             session,
             ride_as=lambda _rider: None,
+            publish=lambda _payload: None,
+            clock_ms=lambda: 0,
+        ),
+        RecordsDesk(
+            RideLibrary(server.DEFAULT_RIDES_DIR),
+            state,
+            session,
+            roads=dict,
             publish=lambda _payload: None,
             clock_ms=lambda: 0,
         ),
@@ -292,7 +301,7 @@ class TestBroadcastRate:
         monkeypatch.setattr(server, "asyncio", Clock())
         ride = Ride()
         with pytest.raises(asyncio.CancelledError):
-            await server._broadcast_loop(ride, ride, set(), *[ride] * 3)  # type: ignore[arg-type]
+            await server._broadcast_loop(ride, ride, set(), *[ride] * 4)  # type: ignore[arg-type]
         # A loop that sleeps a full period after its work would take 1.08 s.
         assert ticks[20] - ticks[0] == pytest.approx(1.0)
         assert ticks[21] - ticks[20] == pytest.approx(5.0)
@@ -574,19 +583,21 @@ class TestRouteEndToEnd:
 
     async def test_free_ride_sends_no_route(self, url):
         async with websockets.connect(url) as ws:
-            first = [json.loads(await ws.recv()) for _ in range(8)]
+            first = [json.loads(await ws.recv()) for _ in range(10)]
         assert [m["type"] for m in first] == [
             "routes.list",
             "workouts.list",
             "profiles.list",
+            "records.list",
             "workout.state",
+            "efforts.state",
             "sensor.discovered",
             "trainer.state",
             "remote.state",
             "telemetry.state",
         ]
         assert first[0]["data"]["selected"] is None
-        assert first[7]["data"]["route_position_m"] is None
+        assert first[9]["data"]["route_position_m"] is None
 
 
 class TestChoosingRoutes:

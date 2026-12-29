@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { MockRoutes } from '../net/mockRoutes';
 import type { RouteLoaded } from '../net/protocol';
 import { createDemoRoute } from '../route/demoRoute';
 import { createRoadAhead, VIEW_AHEAD_M, VIEW_BEHIND_M } from './ahead';
@@ -92,4 +93,35 @@ it('draws steeper road in another shade', () => {
   const { shades } = createRoadAhead(route([0, 3, 6, 10])).view(0);
   expect(shades.every((path) => path !== '')).toBe(true);
   expect(createRoadAhead(route([-6, -6, 0, 0])).view(0).shades.slice(1)).toEqual(['', '', '']);
+});
+
+it('announces the climbs that are timed, and counts them down to the very top', () => {
+  const data = route([0, 6, 6, 0, -5]);
+  const climbs = [{ name: 'The climb', start_m: 530, length_m: 930, gain_m: 55 }];
+  const road = createRoadAhead({ ...data, climbs });
+  expect(road.cue(330)).toMatchObject({ kind: 'climb', inM: 200, lengthM: 930 });
+  expect(road.cue(1455)).toMatchObject({ kind: 'climb', inM: 0, lengthM: 5 });
+  expect(road.cue(1461)).toMatchObject({ kind: 'descent' });
+});
+
+it('agrees with the timing on every route that ships', async () => {
+  const routes = new MockRoutes(() => {}, () => {});
+  await routes.load();
+  for (const { id } of routes.list().routes) {
+    routes.handle({ type: 'routes.select', data: { route_id: id } }, false, () => {});
+    const { climbs = [], total_distance_m: length } = routes.selected!;
+    const road = createRoadAhead(routes.selected!);
+    for (const { start_m, length_m } of climbs) {
+      const before = road.cue((start_m - 20 + length) % length);
+      if (start_m >= 20) {
+        near(before.inM, 20, 1); // nothing else is announced this close to a foot
+        near(before.lengthM, length_m, 1);
+      }
+      for (const share of [0.01, 0.5, 0.99]) {
+        const cue = road.cue((start_m + share * length_m) % length);
+        expect(cue).toMatchObject({ kind: 'climb', inM: 0 });
+        near(cue.lengthM, (1 - share) * length_m, 1);
+      }
+    }
+  }
 });

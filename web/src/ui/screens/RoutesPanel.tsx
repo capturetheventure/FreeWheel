@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { BiomeName, RouteInfo } from '../../net/protocol';
 import { Button, Dialog } from '../components/controls';
 import { ElevationProfile } from '../components/ElevationProfile';
-import { formatDistance, formatWhole } from '../format';
+import { bestLapOf } from '../efforts';
+import { formatDistance, formatDuration, formatWhole } from '../format';
 import { createProfile } from '../profile';
 import {
   courseOf,
@@ -243,6 +244,7 @@ function Entry({ route, current, added }: { route: RouteInfo; current: boolean; 
   const [more, setMore] = useState<'closed' | 'open' | 'removing'>(added ? 'open' : 'closed');
   const online = useModel((s) => s.connection.state === 'connected');
   const rider = useModel((s) => s.rider);
+  const best = useModel((s) => bestLapOf(s.bestLaps, route.id, s.riders?.activeId));
   const course = courseOf(route);
   const profile = useMemo(() => createProfile(course), [course]);
   const time = useMemo(() => timeFor(course, rider), [course, rider]);
@@ -261,6 +263,9 @@ function Entry({ route, current, added }: { route: RouteInfo; current: boolean; 
           <Figure unit="km">{formatDistance(route.total_distance_m)}</Figure>
           <Figure unit="m up">{formatWhole(route.climbing_m)}</Figure>
           <Figure unit="% max">{route.steepest_pct.toFixed(1)}</Figure>
+          {best !== null && (
+            <Figure unit={route.is_loop ? 'best lap' : 'best time'}>{formatDuration(best)}</Figure>
+          )}
         </span>
         <span class="route-about">
           {[time && `About ${time}`, LANDSCAPES[route.biome].toLowerCase(), route.is_loop ? 'a loop' : null, route.source === 'own' && 'your own file']

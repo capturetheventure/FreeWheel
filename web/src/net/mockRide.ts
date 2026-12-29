@@ -11,7 +11,14 @@ const DEVELOPMENT_M = { min: 1.6, max: 10.7 };
 
 export type SummaryFigures = Omit<
   SessionSummary,
-  'label' | 'profile_id' | 'rider_name' | 'file_path' | 'save_error' | 'ride_id' | 'workout'
+  | 'label'
+  | 'profile_id'
+  | 'rider_name'
+  | 'file_path'
+  | 'save_error'
+  | 'ride_id'
+  | 'workout'
+  | 'efforts'
 >;
 
 /**

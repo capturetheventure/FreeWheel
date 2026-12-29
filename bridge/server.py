@@ -22,7 +22,8 @@ Runs on `127.0.0.1:8765` by default and speaks the JSON protocol defined in
        bridge can do itself, it does; the rest goes to the clients.
 
 The same broadcast task takes the ride through a workout, if one is chosen
-(`bridge.workouts_desk`, `workouts.*`).
+(`bridge.workouts_desk`, `workouts.*`), and times its climbs and laps
+(`bridge.records_desk`, `efforts.state` and `records.list`).
 
 Past rides and their pictures (`rides.*`) are the business of
 `bridge.rides_desk`. Choosing, adding and removing routes (`routes.*`) is that
@@ -71,6 +72,8 @@ from bridge.messages import (
     AppQuitMsg,
     ConnectDeviceMsg,
     DisconnectDeviceMsg,
+    EffortData,
+    EffortsStateData,
     ErrorCode,
     ErrorData,
     ErrorMsg,
@@ -78,6 +81,7 @@ from bridge.messages import (
     RemoteButtonMsg,
     RemoteStateData,
     RemoteStateMsg,
+    RouteClimbData,
     RouteLoadedData,
     RouteLoadedMsg,
     RoutePointData,
@@ -112,6 +116,7 @@ from bridge.pairings import (
 )
 from bridge.profile_store import Profile, ProfileRequestError, ProfileStore
 from bridge.profiles_desk import ProfilesDesk
+from bridge.records_desk import RecordsDesk
 from bridge.remote import DEFAULT_PORT, RemoteAddress, RemoteLink
 from bridge.rides import RideLibrary
 from bridge.rides_desk import RidesDesk
@@ -292,13 +297,25 @@ def _route_envelope(route: Route) -> str:
                 )
                 for p in route.points
             ],
+            climbs=[
+                RouteClimbData(
+                    name=climb.name,
+                    start_m=round(climb.start_m, 2),
+                    length_m=round(climb.length_m, 2),
+                    gain_m=round(climb.gain_m, 1),
+                )
+                for climb in route.climbs
+            ],
         ),
     )
     return msg.model_dump_json()
 
 
 def _summary_envelope(
-    ride: FinishedRide, ride_id: str | None, workout: WorkoutResultData | None
+    ride: FinishedRide,
+    ride_id: str | None,
+    workout: WorkoutResultData | None,
+    efforts: list[EffortData],
 ) -> str:
     total = ride.summary
     msg = SessionSummaryMsg(
@@ -321,6 +338,7 @@ def _summary_envelope(
             save_error=ride.save_error,
             ride_id=ride_id if ride.path is not None else None,
             workout=workout,
+            efforts=efforts,
         ),
     )
     return msg.model_dump_json()
@@ -372,6 +390,7 @@ async def _handle_inbound(
     routes_desk: RoutesDesk,
     workouts: WorkoutsDesk,
     profiles: ProfilesDesk,
+    records: RecordsDesk,
     app: AppDesk | None = None,
 ) -> None:
     try:
@@ -463,10 +482,15 @@ async def _handle_inbound(
             profiles.ride_started(profile)
             trainer.ride_started()
             workout = workouts.ride_started(msg.data.ftp_w)
-            route = state.route
             desk.ride_started(
-                session.ride_id, msg.data.label, route.name if route else None, workout, rider
+                session.ride_id,
+                msg.data.label,
+                state.route,
+                workout,
+                rider,
+                simulated=records.simulated,
             )
+            records.ride_started(session.ride_id, rider)
             log.info(
                 "session_start",
                 label=msg.data.label,
@@ -489,7 +513,7 @@ async def _handle_inbound(
 
     if isinstance(msg, SessionStopMsg):
         try:
-            _finish_ride(session, trainer, clients, desk, workouts, save=msg.data.save)
+            _finish_ride(session, trainer, clients, desk, workouts, records, save=msg.data.save)
         except SessionError as e:
             await _refuse_session_command(ws, msg.type, e)
         return
@@ -585,6 +609,7 @@ def _finish_ride(
     clients: set[ServerConnection],
     desk: RidesDesk,
     workouts: WorkoutsDesk,
+    records: RecordsDesk,
     *,
     save: bool,
 ) -> None:
@@ -593,6 +618,7 @@ def _finish_ride(
     ride_id = session.ride_id
     ride = session.stop(save)
     workout = workouts.ride_finished()
+    efforts = records.ride_finished(keep=save)
     trainer.ride_finished()
     log.info(
         "session_finished",
@@ -601,8 +627,9 @@ def _finish_ride(
         file=str(ride.path) if ride.path is not None else None,
         save=save,
     )
-    broadcast(clients, _summary_envelope(ride, ride_id, workout))
+    broadcast(clients, _summary_envelope(ride, ride_id, workout, efforts))
     desk.ride_finished(ride_id, saved=ride.path is not None, keep=save, workout=workout)
+    records.ride_saved()
 
 
 async def _refuse_session_command(ws: ServerConnection, type_: str, error: SessionError) -> None:
@@ -629,6 +656,7 @@ async def _broadcast_loop(
     workouts: WorkoutsDesk,
     auto_pause: AutoPause,
     trainer: TrainerDriver,
+    records: RecordsDesk,
 ) -> None:
     """Advance the ride and push `telemetry.state` to every connected client,
     at BROADCAST_HZ."""
@@ -650,6 +678,7 @@ async def _broadcast_loop(
             # Before the client check: the ride goes on with nobody watching.
             state.advance()
             session.tick()
+            records.tick()
             workouts.tick()
             if auto_pause.tick():
                 trainer.ride_paused_or_resumed()
@@ -683,22 +712,28 @@ async def _state_loop(
     trainer: TrainerDriver,
     remote_state: Callable[[], RemoteStateData],
     workouts: WorkoutsDesk,
+    records: RecordsDesk,
     clients: set[ServerConnection],
 ) -> None:
     """Tell every client whenever the trainer's, the remote's or the workout's
     state changes. During a workout that is once a second, as its time runs out.
+    The same for the climbs and laps under way, where it is less often.
 
     Compares instead of waiting for an event because parts of it change deep in
     a connection, on the device's initiative."""
     trainer_state: TrainerStateData | None = None
     remote: RemoteStateData | None = None
     workout: WorkoutStateData | None = None
+    efforts: EffortsStateData | None = None
     while True:
         try:
             # Before the trainer's, so that a client knows whose target that is.
             if (due := workouts.snapshot()) != workout:
                 workout = due
                 broadcast(clients, workouts.state_envelope(due))
+            if (times := records.snapshot()) != efforts:
+                efforts = times
+                broadcast(clients, records.state_envelope(times))
             if (current := trainer.snapshot()) != trainer_state:
                 trainer_state = current
                 broadcast(clients, _trainer_envelope(current))
@@ -783,19 +818,31 @@ async def _run_bridge(
         publish=lambda payload: broadcast(clients, payload),
         clock_ms=_now_ms,
     )
+    rides = RideLibrary(rides_dir)
     desk = RidesDesk(
-        RideLibrary(rides_dir),
+        rides,
         publish=lambda payload: broadcast(clients, payload),
         clock_ms=_now_ms,
         find_rider=profiles.rider,
     )
+    routes = routes or RouteLibrary(DEFAULT_ROUTES_DIR)
+    records = RecordsDesk(
+        rides,
+        state,
+        session,
+        roads=lambda: routes.roads,
+        publish=lambda payload: broadcast(clients, payload),
+        clock_ms=_now_ms,
+        simulated=simulated_rider is not None,
+    )
     routes_desk = RoutesDesk(
-        routes or RouteLibrary(DEFAULT_ROUTES_DIR),
+        routes,
         state,
         session,
         publish=lambda payload: broadcast(clients, payload),
         route_envelope=_route_envelope,
         clock_ms=_now_ms,
+        listed=records.publish_list,
     )
     control = TrainerControl()
     control.on_overruled = lambda: broadcast(
@@ -816,6 +863,7 @@ async def _run_bridge(
     reading = [
         asyncio.create_task(routes_desk.open(), name="routes"),
         asyncio.create_task(workouts.open(), name="workouts"),
+        asyncio.create_task(records.open(), name="records"),
     ]
     await asyncio.wait(reading, timeout=ROUTES_WAIT_S)
 
@@ -880,7 +928,10 @@ async def _run_bridge(
                 broadcast({ws}, workouts_list)
             if (profiles_list := profiles.list_envelope()) is not None:
                 broadcast({ws}, profiles_list)
+            if (records_list := records.list_envelope()) is not None:
+                broadcast({ws}, records_list)
             broadcast({ws}, workouts.state_envelope(workouts.snapshot()))
+            broadcast({ws}, records.state_envelope(records.snapshot()))
             broadcast({ws}, _devices_envelope(manager))
             broadcast({ws}, _trainer_envelope(trainer.snapshot()))
             broadcast({ws}, _remote_envelope(remote_state()))
@@ -900,6 +951,7 @@ async def _run_bridge(
                     routes_desk,
                     workouts,
                     profiles,
+                    records,
                     app_desk,
                 )
         except ConnectionClosed:
@@ -951,13 +1003,13 @@ async def _run_bridge(
         background = [
             *reading,
             asyncio.create_task(
-                _broadcast_loop(state, session, clients, workouts, auto_pause, trainer),
+                _broadcast_loop(state, session, clients, workouts, auto_pause, trainer, records),
                 name="broadcast",
             ),
             asyncio.create_task(trainer.run(), name="trainer-driver"),
             asyncio.create_task(_devices_loop(manager, clients), name="devices"),
             asyncio.create_task(
-                _state_loop(trainer, remote_state, workouts, clients), name="state"
+                _state_loop(trainer, remote_state, workouts, records, clients), name="state"
             ),
         ]
         if link is not None:
@@ -992,7 +1044,7 @@ async def _run_bridge(
             await (asyncio.Future() if app_desk is None else app_desk.quitting.wait())
         finally:
             if session.state != "not_started":
-                _finish_ride(session, trainer, clients, desk, workouts, save=True)
+                _finish_ride(session, trainer, clients, desk, workouts, records, save=True)
             if app_desk is not None:
                 app_desk.closing()
             for t in background:

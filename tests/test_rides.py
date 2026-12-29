@@ -13,6 +13,7 @@ from bridge.messages import MAX_SCREENSHOT_BYTES, WorkoutResultData
 from bridge.rides import RideLibrary, RideRequestError, check_jpeg
 from recording import NotARideError, Recorder, Sample, read_totals, summarize
 from recording.fit import encode
+from routes import DEMO_ROUTE_PATH, load_route
 
 
 def jpeg(width: int = 640, height: int = 360, padding: int = 0) -> bytes:
@@ -117,12 +118,12 @@ class TestLibrary:
 
     def test_details_survive_until_the_ride_is_saved(self, library, tmp_path):
         recorder = Recorder(tmp_path, datetime.fromtimestamp(1_766_000_000), "Tuesday Z2!")
-        library.begin(recorder.journal.stem, "Tuesday Z2!", "Harbour Loop")
+        library.begin(recorder.journal.stem, "Tuesday Z2!", load_route(DEMO_ROUTE_PATH))
         for s in samples():
             recorder.add(s)
         path = recorder.save()
         ride = RideLibrary(tmp_path).get(path.stem)
-        assert (ride.label, ride.route_name) == ("Tuesday Z2!", "Harbour Loop")
+        assert (ride.label, ride.route_name) == ("Tuesday Z2!", "FreeWheel Demo Loop")
         assert datetime.fromisoformat(ride.started_at).timestamp() == 1_766_000_000
 
     def test_reads_the_file_unless_it_is_too_large(self, library, tmp_path, monkeypatch):

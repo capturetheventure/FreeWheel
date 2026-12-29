@@ -37,11 +37,13 @@ class Client:
                 if msg["type"] == type_ and where(msg["data"]):
                     return msg["data"]
 
-    async def next_type_but_telemetry(self, after: str | None = None) -> str:
+    async def next_answer(self, after: str | None = None) -> str:
+        """The type of the next message that isn't there to keep everybody up to date."""
+        ongoing = ("telemetry.state", "efforts.state", "records.list")
         if after is not None:
             await self.next(after)
         async with asyncio.timeout(8):
-            while (type_ := json.loads(await self.ws.recv())["type"]) == "telemetry.state":
+            while (type_ := json.loads(await self.ws.recv())["type"]) in ongoing:
                 pass
         return type_
 
@@ -171,8 +173,8 @@ async def test_download_of_the_fit_file(connect, rides_dir):
 
         # Only the client that asked gets it.
         await other.send("rides.get_list")
-        assert await other.next_type_but_telemetry(after="session.summary") == "rides.updated"
-        assert await other.next_type_but_telemetry() == "rides.list"
+        assert await other.next_answer(after="session.summary") == "rides.updated"
+        assert await other.next_answer() == "rides.list"
 
         (rides_dir / f"{ride_id}.fit").unlink()
         for gone in (ride_id, "../rides/" + ride_id, "nonsense"):

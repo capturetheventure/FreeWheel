@@ -114,9 +114,23 @@ route. Six come with FreeWheel:
 **Add a .zwo file** adds your own. Shifting makes the whole workout harder or easier, in
 steps of 2 %. You can skip a part, or leave the workout and ride on.
 
+## Climbs and laps
+
+The climbs of a route have names and times, and so has every lap (or the whole route, if it
+isn't a loop). At the foot of a climb you see how long it is and your best time, on the way how
+far ahead or behind you are, and at the top how it went. The list of
+routes shows your best lap of each.
+
+- **Your best times are your own.** Every rider has theirs.
+- **A pause on a climb** costs it the chance of a record, also an automatic one. You still see
+  the time. On a lap short stops are fine, up to a tenth of its time.
+- **Workouts count too**, as the speed comes from your power all the same.
+- **Records belong to the rides that set them.** If you delete a ride's files from `rides/`, its
+  records are gone as well. Rides from before version 0.1.2 have none.
+
 ## After a ride
 
-You see yourself at the finish, with the ride's main figures. Below are the workout with how well
+You see yourself at the finish, with the ride's main figures. Below are your times on climbs and laps, the workout with how well
 you held its targets, all other figures, the pictures, and the file. **Give it a name** if you
 want to find it again under **Past rides**.
 

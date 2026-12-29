@@ -135,6 +135,7 @@ it('puts the figure that matters first', () => {
     save_error: null,
     ride_id: 'a',
     workout: null,
+    efforts: [],
   };
   expect(describeFinish(summary, null).title).toBe('Finish');
   expect(describeFinish({ ...summary, label: 'Tuesday' }, 'Loop').title).toBe('Tuesday');

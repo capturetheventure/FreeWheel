@@ -3,6 +3,8 @@
     gpx.py         GPX file -> raw track points (latitude / longitude / elevation)
     projection.py  latitude / longitude -> local x (east) / y (north) in metres
     route.py       cleaning, smoothing, resampling, and lookups by distance
+    climbs.py      where the climbs of a road are
+    shape.py       a road's fingerprint, to know it again
 
 No asyncio and no networking, same as `physics/`. The bridge asks a `Route`
 where the rider is and how steep it is there; it doesn't need to know how the
@@ -11,8 +13,10 @@ route was made.
 
 from pathlib import Path
 
+from routes.climbs import Climb
 from routes.gpx import Biome, RouteError, RouteProblem
 from routes.route import Route, RoutePoint, build_route, load_route
+from routes.shape import same_road
 
 _DATA = Path(__file__).parent / "data"
 
@@ -39,10 +43,12 @@ __all__ = [
     "DEMO_ROUTE_PATH",
     "STANDARD_ROUTE_PATHS",
     "Biome",
+    "Climb",
     "Route",
     "RouteError",
     "RoutePoint",
     "RouteProblem",
     "build_route",
     "load_route",
+    "same_road",
 ]

@@ -1,4 +1,5 @@
 import { MockDevices } from './mockDevices';
+import { MockEfforts } from './mockEfforts';
 import { MockRide } from './mockRide';
 import { MockTrainer } from './mockTrainer';
 import { MockProfiles } from './mockProfiles';
@@ -33,10 +34,12 @@ export class MockSource implements TelemetrySource {
   private readonly devices: MockDevices;
   private readonly trainer = new MockTrainer();
   private readonly rides: MockRides;
+  private readonly efforts = new MockEfforts((message) => this.emit(message));
   private readonly routes = new MockRoutes(
     (message) => this.emit(message),
     (route) => {
       this.ride.changeRoute(route);
+      this.efforts.changeRoute(route);
       this.rides.routeName = route?.name ?? null;
     },
   );
@@ -103,6 +106,7 @@ export class MockSource implements TelemetrySource {
     this.emit({ type: 'routes.list', data: this.routes.list() });
     this.workouts.publishAll();
     this.profiles.publish();
+    this.efforts.publishAll();
     this.emit({ type: 'sensor.discovered', data: this.devices.snapshot() });
     this.emit({
       type: 'trainer.state',
@@ -176,6 +180,7 @@ export class MockSource implements TelemetrySource {
         this.rider = rider;
         this.rides.start();
         this.trainer.startRide();
+        this.efforts.start(rider?.id ?? null);
         return ride.start(command.data.rider_mass_kg + command.data.bike_mass_kg);
       }
       case 'session.pause':
@@ -195,15 +200,17 @@ export class MockSource implements TelemetrySource {
     const failed = save && this.fail === 'saving';
     const figures = this.ride.stop();
     const workout = this.workouts.finish();
+    const efforts = this.efforts.finish(save);
     const { rider } = this;
     this.rider = null;
     this.trainer.followRoad();
-    const ride_id = this.rides.finish(figures, this.label, save && !failed, workout, rider);
+    const saved = save && !failed;
+    const ride_id = this.rides.finish(figures, this.label, saved, workout, rider, efforts);
     this.emit({
       type: 'session.summary',
       data: {
         ...figures,
-        ...{ ride_id, workout },
+        ...{ ride_id, workout, efforts },
         label: this.label,
         profile_id: rider?.id ?? null,
         rider_name: rider?.name ?? null,
@@ -226,6 +233,7 @@ export class MockSource implements TelemetrySource {
       this.devices.step(step);
       this.trainer.step(step);
       this.ride.step(step);
+      this.efforts.step(step, this.ride.telemetry(0));
       if (this.ride.state === 'riding') {
         this.workouts.step(step, this.ride.telemetry(0).power_w);
       }
@@ -245,6 +253,7 @@ export class MockSource implements TelemetrySource {
     const change = devices.takeChange();
     if (change) this.emit({ type: 'sensor.discovered', data: change });
     this.workouts.publishChange();
+    this.efforts.publishChange();
     const order = this.trainer.takeChange(obeys);
     if (order) this.emit({ type: 'trainer.state', data: order });
     this.emit({

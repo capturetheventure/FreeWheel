@@ -827,6 +827,32 @@ kbd {
   gap: 0.25rem;
 }
 
+.effort-list {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0.375rem 1.5rem;
+  align-items: baseline;
+}
+
+.effort-list > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.effort-list .effort-time {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.effort-list .effort-result {
+  color: var(--chalk-2);
+}
+
 .path {
   color: var(--chalk-2);
   overflow-wrap: anywhere;
@@ -1720,9 +1746,74 @@ kbd {
 .road {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 1fr auto;
+}
+
+.road-side {
+  position: relative;
+  display: grid;
   flex: 0 1 36rem;
   min-width: 0;
   max-width: max(45vw, 24rem); /* clear of the wheels */
+}
+
+.road-side:has(.road-free) {
+  flex: none;
+  max-width: none;
+}
+
+/* A climb or a lap: above the road's figures, which stay where they are. */
+.timed {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  width: 21rem;
+  min-height: 4.75rem; /* the same with and without a second line */
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.timed-name {
+  overflow: hidden;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timed-note {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--chalk-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timed-note[data-ahead='true'] {
+  color: var(--chalk);
+}
+
+.timed-time {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+  text-align: right;
+}
+
+.timed-time .unit {
+  display: block;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+}
+
+.timed[data-record='true'] .timed-note,
+.effort-list [data-record='true'] .effort-result {
+  color: var(--yellow);
 }
 
 .road .figure-pair {
@@ -1876,10 +1967,8 @@ kbd {
 
 /* Without a course there is room for them at full size. */
 .road-free {
-  max-width: none;
   grid-template-columns: auto auto;
   grid-template-rows: auto;
-  flex: none;
 }
 
 .road-free .figure-pair {
@@ -2578,7 +2667,7 @@ kbd {
   }
 
   /* The wheels are higher up here, so the plates can meet below them. */
-  .road {
+  .road-side {
     max-width: none;
   }
 
@@ -3068,13 +3157,27 @@ kbd {
     display: none;
   }
 
-  .road {
+  .road-side {
     flex: none;
   }
 
   .figure dt,
   .cue {
     font-size: 1.0625rem;
+  }
+
+  .timed {
+    bottom: calc(100% + 1px);
+    width: 100%;
+    min-height: 3.75rem;
+  }
+
+  .timed-name {
+    font-size: 1.1875rem;
+  }
+
+  .timed-time {
+    font-size: 2rem;
   }
 }
 

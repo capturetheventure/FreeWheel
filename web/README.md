@@ -378,6 +378,9 @@ page. Inside:
 - `devices.ts`, `profile.ts`, `ahead.ts` and `format.ts` turn protocol data into
   words, shapes and figures. Plain functions with tests. `ahead.ts` finds the next
   climb or descent and draws the two kilometres in front of the rider.
+  Where the bridge has named a climb it announces that one, so that it says the same as the
+  time beside it. `efforts.ts` says what there is to tell about climbs and laps, on the way
+  and in the summary; the bridge does the timing.
 - `screens/Dashboard.tsx` has the figures of the ride, in two plates: the rider in
   the lower left corner, the road in the lower right. Only they stay during a ride: `rest.ts` decides when the
   buttons fade and what brings them back. Keep the middle free down to

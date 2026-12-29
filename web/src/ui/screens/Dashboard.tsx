@@ -16,6 +16,7 @@ import {
 } from '../format';
 import { createProfile } from '../profile';
 import { useModel } from '../useModel';
+import { EffortPlate } from './EffortPlate';
 
 /**
  * The figures, in the two lower corners: the rider on the left, the road on the
@@ -25,7 +26,10 @@ export function Dashboard() {
   return (
     <section class="dashboard" aria-label="Figures">
       <You />
-      <Road />
+      <div class="road-side">
+        <EffortPlate />
+        <Road />
+      </div>
     </section>
   );
 }

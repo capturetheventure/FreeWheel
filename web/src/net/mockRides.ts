@@ -2,6 +2,7 @@ import { mockFit } from './mockFit';
 import type { SummaryFigures } from './mockRide';
 import type {
   ClientCommand,
+  Effort,
   Ride,
   RiderProfile,
   ScreenshotMoment,
@@ -42,6 +43,7 @@ export class MockRides {
     saved: boolean,
     workout: WorkoutResult | null = null,
     rider: RiderProfile | null = null,
+    efforts: Effort[] = [],
   ): string | null {
     const id = this.current;
     this.current = null;
@@ -59,6 +61,7 @@ export class MockRides {
       workout,
       file_path: `(mock)/${id}.fit`,
       screenshots: this.shots(id),
+      efforts,
     });
     // The bridge says this after the summary.
     queueMicrotask(() => this.publish(id));
@@ -191,6 +194,7 @@ function pastRides(routeName: string | null, now: Date): Ride[] {
       elevation_gain_m: km * 9,
       file_path: `(mock)/${id}.fit`,
       screenshots: [],
+      efforts: [],
     };
   });
 }

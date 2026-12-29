@@ -5,7 +5,8 @@ A ride is up to seven files that share a name, its id:
     2026-12-27_18-30-00_tuesday-z2.fit            the ride (see `recording/`)
     2026-12-27_18-30-00_tuesday-z2.json           what a FIT file can't hold:
                                                   rider, label, route,
-                                                  workout
+                                                  workout, times of
+                                                  climbs and laps
     2026-12-27_18-30-00_tuesday-z2.highest.jpg    pictures, one per moment
 
 The FIT file makes it a ride. Everything else is optional, so files recorded
@@ -17,27 +18,32 @@ No asyncio here.
 from __future__ import annotations
 
 import json
+import math
 import os
 import struct
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, get_args
 
 import structlog
-from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator
 
 from bridge.messages import (
     MAX_RIDE_FILE_BYTES,
     MAX_SCREENSHOT_BYTES,
+    EffortData,
     RideData,
     RideScreenshotInfo,
     ScreenshotMoment,
     WorkoutResultData,
 )
 from bridge.profile_store import Profile
+from bridge.records import Effort, RiddenRoad
 from bridge.session import RideOwner
 from recording import NotARideError, SavedTotals, read_totals
+from routes import Route
 
 log = structlog.get_logger(__name__)
 
@@ -62,7 +68,14 @@ class _Details(BaseModel):
     profile_id: str | None = None
     rider_name: str | None = None
     route_name: str | None = None
+    # Missing in rides from before 0.1.2, like all that follows but the workout. Those
+    # rides have no efforts: nothing in them says whether a simulated rider rode them.
+    route_id: str | None = None
+    # `Route.fingerprint`: a route's id doesn't say whether the road is still the same.
+    road: str | None = None
+    simulated: bool = False
     workout: WorkoutResultData | None = None
+    efforts: list[Effort] = Field(default_factory=list)
 
     @field_validator("workout", mode="wrap")
     @classmethod
@@ -73,12 +86,43 @@ class _Details(BaseModel):
         except ValidationError:
             return None
 
+    @field_validator("efforts", mode="before")
+    @classmethod
+    def _efforts_understood(cls, value: Any) -> list[Effort]:
+        return [e for e in map(_effort, value) if e] if isinstance(value, list) else []
+
+
+_EFFORT = TypeAdapter(Effort)
+
+
+def _effort(value: Any) -> Effort | None:
+    """None for one from a newer version, or one that makes no sense."""
+    if isinstance(value, Effort):
+        return value
+    try:
+        effort = _EFFORT.validate_python(value)
+    except ValidationError:
+        return None
+    times = (effort.time_s, effort.length_m, effort.stopped_s, *effort.splits_s)
+    sound = effort.splits_s and effort.time_s > 0 and effort.length_m > 0
+    return effort if sound and all(map(math.isfinite, times)) else None
+
+
+def effort_data(effort: Effort) -> EffortData:
+    """For the clients, which do without the splits."""
+    return EffortData(
+        **{name: getattr(effort, name) for name in EffortData.model_fields if name != "counts"},
+        counts=effort.counts,
+    )
+
 
 class RideLibrary:
     def __init__(self, directory: Path) -> None:
         self.directory = directory
         # Reading a FIT file takes milliseconds, which adds up over a year.
         self._totals: dict[str, tuple[tuple[int, int], SavedTotals]] = {}
+        # The same for what records are made of.
+        self._ridden: dict[str, tuple[tuple[int, int], bool, RiddenRoad | None]] = {}
         self._current: str | None = None
         self._finished: tuple[str, float] | None = None
 
@@ -88,9 +132,11 @@ class RideLibrary:
         self,
         ride_id: str,
         label: str | None,
-        route_name: str | None,
+        route: Route | None,
         workout: WorkoutResultData | None = None,
         rider: RideOwner | None = None,
+        *,
+        simulated: bool = False,
     ) -> None:
         """At the start rather than the end, so that a ride recovered after a
         crash still has its name."""
@@ -100,12 +146,29 @@ class RideLibrary:
                 label=label,
                 profile_id=rider and rider.profile_id,
                 rider_name=rider and rider.name,
-                route_name=route_name,
+                route_name=route and route.name,
+                route_id=route and route.id,
+                road=route and route.fingerprint,
+                simulated=simulated,
                 workout=workout,
             )
             self._write(ride_id, details)
         except OSError as e:
             log.warning("ride_details_not_saved", ride=ride_id, error=str(e))
+
+    def keep_efforts(self, ride_id: str, efforts: list[Effort]) -> None:
+        """All of the ride so far. Raises `OSError` if they can't be written."""
+        rounded = [
+            replace(
+                effort,
+                time_s=round(effort.time_s, 2),
+                started_at_s=round(effort.started_at_s, 2),
+                stopped_s=round(effort.stopped_s, 1),
+                splits_s=tuple(round(s, 2) for s in effort.splits_s),
+            )
+            for effort in efforts
+        ]
+        self._write(ride_id, self._read(ride_id).model_copy(update={"efforts": rounded}))
 
     def finish(self, ride_id: str, *, keep: bool, workout: WorkoutResultData | None = None) -> None:
         self._current = None
@@ -165,6 +228,29 @@ class RideLibrary:
                 log.info("ride_not_listed", ride=ride_id, reason=str(e))
         return rides, False
 
+    def ridden_roads(self, *, simulated: bool) -> list[RiddenRoad]:
+        """What records are made of: the rides of real riders, or those of simulated ones.
+        Only reads what is new or has changed."""
+        found: dict[str, tuple[tuple[int, int], bool, RiddenRoad | None]] = {}
+        # A ride whose FIT file has been deleted is gone.
+        for ride_id in [path.stem for path in self.directory.glob("*.fit")]:
+            try:
+                stat = self._details_path(ride_id).stat()
+            except OSError:
+                continue  # copied here, or from an old version
+            version = (stat.st_mtime_ns, stat.st_size)
+            known = self._ridden.get(ride_id)
+            if known is None or known[0] != version:
+                details, ridden = self._read(ride_id), None
+                if details.profile_id and details.road and details.efforts:
+                    ridden = RiddenRoad(
+                        ride_id, details.profile_id, details.road, tuple(details.efforts)
+                    )
+                known = (version, details.simulated, ridden)
+            found[ride_id] = known
+        self._ridden = found
+        return [ridden for _, was, ridden in found.values() if ridden and was == simulated]
+
     def get(self, ride_id: str) -> RideData:
         path = self.fit_path(ride_id)
         totals = self._read_totals(path)
@@ -196,6 +282,7 @@ class RideLibrary:
                 RideScreenshotInfo(moment=moment, file_path=str(picture))
                 for picture, moment in pictures
             ],
+            efforts=[effort_data(effort) for effort in details.efforts],
         )
 
     def fit_path(self, ride_id: str) -> Path:

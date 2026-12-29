@@ -61,6 +61,8 @@ interface Stretch {
   kind: 'climb' | 'descent';
   startM: number;
   endM: number;
+  /** One of the bridge's, which are timed to the very top. */
+  named?: boolean;
 }
 
 export function createRoadAhead(data: RouteLoaded): RoadAhead {
@@ -82,9 +84,18 @@ export function createRoadAhead(data: RouteLoaded): RoadAhead {
   // A loop is laid out three times, so that a climb over the start line is one
   // climb, seen from the lap in the middle.
   const laps = isLoop ? 3 : 1;
-  const stretches = findStretches(
-    Array.from({ length: cells * laps }, (_, i) => steep[i % cells]!),
-    cell,
+  const named = Array.from({ length: laps }, (_, lap) =>
+    (data.climbs ?? []).map(({ start_m, length_m }): Stretch => {
+      const startM = start_m + lap * length;
+      return { kind: 'climb', startM, endM: startM + length_m, named: true };
+    }),
+  ).flat();
+  const stretches = withNamed(
+    named,
+    findStretches(
+      Array.from({ length: cells * laps }, (_, i) => steep[i % cells]!),
+      cell,
+    ),
   );
   const lapStart = isLoop ? length : 0;
 
@@ -99,7 +110,7 @@ export function createRoadAhead(data: RouteLoaded): RoadAhead {
     cue(positionM) {
       const at = route.wrap(positionM) + lapStart;
       const isLast = (s: Stretch) => !isLoop && s.endM >= length - NEARLY_OVER_M;
-      const next = stretches.find((s) => s.endM - at > (isLast(s) ? 0 : NEARLY_OVER_M));
+      const next = stretches.find((s) => s.endM - at > (s.named || isLast(s) ? 0 : NEARLY_OVER_M));
       if (!next) return { kind: 'flat', inM: 0, lengthM: length * laps - at, gradientPct: 0 };
       const from = Math.max(next.startM, at);
       const lengthM = next.endM - from;
@@ -173,6 +184,27 @@ function findStretches(steep: number[], cell: number): Stretch[] {
     else found.push({ kind, startM: i * cell, endM: (i + 1) * cell });
   });
   return found.filter((s) => s.endM - s.startM >= MIN_STRETCH_M);
+}
+
+/**
+ * The bridge's climbs in place of our own, so that what is announced is what gets timed. Ours
+ * go where they overlap; a descent gives way.
+ */
+function withNamed(named: Stretch[], own: Stretch[]): Stretch[] {
+  if (named.length === 0) return own;
+  const kept = own.flatMap((stretch) => {
+    const { kind, startM, endM } = stretch;
+    const over = named.filter((climb) => climb.startM < endM && climb.endM > startM);
+    if (over.length === 0) return [stretch];
+    if (kind === 'climb') return [];
+    const left = { ...stretch };
+    for (const climb of over) {
+      if (climb.startM <= left.startM) left.startM = climb.endM;
+      else left.endM = Math.min(left.endM, climb.startM);
+    }
+    return left.endM - left.startM >= MIN_STRETCH_M ? [left] : [];
+  });
+  return [...named, ...kept].sort((a, b) => a.startM - b.startM);
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);

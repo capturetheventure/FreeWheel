@@ -159,6 +159,9 @@ chosen shows in `routes.list`, where `selected` becomes null.
       { "distance_m": 60.0, "x_m": 30.0, "y_m": 30.0, "elevation_m": 12.6 },
       { "distance_m": 90.0, "x_m": 0.0, "y_m": 30.0, "elevation_m": 12.6 },
       { "distance_m": 120.0, "x_m": 0.0, "y_m": 0.0, "elevation_m": 12.0 }
+    ],
+    "climbs": [                   // optional: those worth a name and a time, by start_m
+      { "name": "The climb", "start_m": 30.0, "length_m": 30.0, "gain_m": 0.6 }
     ]
   }
 }
@@ -180,6 +183,9 @@ chosen shows in `routes.list`, where `selected` becomes null.
   at least 400 m above its lowest, and countryside otherwise. The rider can choose
   another one, see `routes.set_biome`. If only that has changed since the last
   `route.loaded`, the road is the same and the rider stays where they are.
+- `climbs` are at least 400 m long, gain 15 m and average 3 % (the one above only shows the
+  form). On a loop a climb may cross the start line: then `start_m + length_m` is
+  more than `total_distance_m`. An older backend doesn't send any.
 - To place the rider, find the two points around `route_position_m` and
   interpolate between them.
 - **Size:** about 75 bytes per point: 35 kB for 5 km, 300 kB for 40 km. The
@@ -748,6 +754,96 @@ target from one the rider has set.
 
 Targets are what the trainer is told, within its limits. A client that connects in
 the middle of a workout has everything it needs in this and `workouts.list`.
+
+### `efforts.state` — B→C
+
+The climbs and laps of the ride: what is being timed, what has just ended and the times to
+beat. An effort is one go at a climb or at a lap (at the whole route, if it isn't a loop),
+from its first metre to its last. Sent to each client right after it connects (after
+`workout.state`), and to all of them whenever something in it changes. In a free ride, and
+without a ride, everything in it is empty.
+
+```jsonc
+{
+  "type": "efforts.state",
+  "v": 1,
+  "ts": 1714982400000,
+  "data": {
+    "under_way": [                // in the order they began
+      {
+        "kind": "lap",            // "climb" | "lap"
+        "climb": null,            // int | null: which of `climbs` in route.loaded, from 0
+        "name": "Lap 2",
+        "lap": 2,                 // from 1
+        "started_at_s": 912.4,    // riding time: the time so far is
+                                  // session_elapsed_s in telemetry.state, less this
+        "behind_s": -4,           // int | null: seconds behind the best time, below 0 ahead
+        "paused": false           // there was a pause in it
+      },
+      {
+        "kind": "climb",
+        "climb": 0,
+        "name": "The climb",
+        "lap": 2,
+        "started_at_s": 1201.0,
+        "behind_s": null,         // no best time yet, or only just begun
+        "paused": true            // as a climb, it can't be a record any more
+      }
+    ],
+    "finished": [                 // those that ended in the last 20 s of riding, oldest first
+      {
+        "kind": "climb",
+        "name": "Climb 2",
+        "lap": 1,
+        "start_m": 3650.0,        // on the route
+        "length_m": 820.0,
+        "started_at_s": 700.2,
+        "time_s": 205.31,
+        "paused": false,
+        "counts": true,           // false: a pause has cost it the chance of a record
+        "best_s": 211.94,         // float | null: the time to beat back then
+        "is_record": true         // faster than that, or the first that counts
+      }
+    ],
+    "climb_bests_s": [null, 205.31],  // float | null for each of `climbs`
+    "lap_best_s": 911.8           // float | null
+  }
+}
+```
+
+- The bests are those of the rider named in `session.start`, on the same road, this ride
+  included. Without a `profile_id` there are times, but no bests and no records.
+- **Pauses.** Times are riding time, so a pause, by hand or automatic, doesn't show in them.
+  A climb with one in it is no record. A lap still counts if its stops add up to no more
+  than a tenth of its time.
+- Whoever is put into the middle of a climb or a lap, or jumps out of it, has no effort there.
+- `behind_s` is worked out from the times along the way of the best effort. It changes at
+  most by whole seconds and doesn't flicker between two of them.
+- A simulated rider's rides never count among real ones. A backend that simulates goes by
+  simulated rides alone, so all of this can be tried there.
+
+### `records.list` — B→C
+
+The best lap of every rider on every route on offer, or the best time from one end to the
+other if it isn't a loop. Sent to each client right after it connects (after
+`profiles.list`), and to all of them after a ride and when the routes change. It may come a
+little later for the first client, if there are many rides to read.
+
+```jsonc
+{
+  "type": "records.list",
+  "v": 1,
+  "ts": 1714982400000,
+  "data": {
+    "laps": [
+      { "route_id": "harbour-loop", "profile_id": "1f0c44ab", "time_s": 911.8 }
+    ]
+  }
+}
+```
+
+There is no store of records: they are looked up among the saved rides, so a ride that is
+deleted takes its records along. Rides from before version 0.1.2 have none.
 
 ### `workouts.skip` — C→B
 
@@ -1373,7 +1469,22 @@ whatever reason, also when it is discarded.
         { "duration_s": 30.0, "target_w": null, "power_w": 171.3 }     // a free one
       ],
       "suggested_ftp_w": null     // int | null, after a test; see below
-    }
+    },
+    "efforts": [                  // see efforts.state; empty in a free ride
+      {
+        "kind": "lap",
+        "name": "Lap 1",
+        "lap": 1,
+        "start_m": 0.0,
+        "length_m": 5210.0,
+        "started_at_s": 0.0,
+        "time_s": 911.8,
+        "paused": true,
+        "counts": true,           // a short stop doesn't cost a lap
+        "best_s": null,
+        "is_record": true
+      }
+    ]
   }
 }
 ```
@@ -1453,7 +1564,8 @@ its `label` is that rider's name, or one they had before, whatever the case.
             "moment": "start",
             "file_path": "/home/me/FreeWheel/rides/2026-12-27_18-30-00_tuesday-z2.start.jpg"
           }
-        ]
+        ],
+        "efforts": []                // as in session.summary
       }
     ],
     "has_more": true,                // there are older ones: ask with `before`
@@ -1500,7 +1612,8 @@ pictures change.
     "energy_kj": 738.0,
     "elevation_gain_m": 311.0,
     "file_path": "/home/me/FreeWheel/rides/2026-12-27_18-30-00_tuesday-z2.fit",
-    "screenshots": []
+    "screenshots": [],
+    "efforts": []
   }
 }
 ```
@@ -1638,6 +1751,8 @@ is on the disk.
 | `profiles.list`           | B → C     | on connect, event-driven | Snapshot                 | Yes                             |
 | `profiles.added`          | B → C     | on request    | Only to the client that asked   | Yes                             |
 | `workout.state`           | B → C     | on connect, event-driven | Once a second in a workout | Yes (not yet verified on hardware) |
+| `efforts.state`           | B → C     | on connect, event-driven | Climbs and laps under way | Yes                          |
+| `records.list`            | B → C     | on connect, event-driven | Best laps                | Yes                             |
 | `session.summary`         | B → C     | once / ride   | To every client                 | Yes                             |
 | `sensor.discovered`       | B → C     | on connect, event-driven | Snapshot, not diff   | Yes (not yet verified on hardware) |
 | `trainer.state`           | B → C     | on connect, event-driven | Mode, ERG target, gear | Yes (not yet verified on hardware) |

@@ -36,6 +36,7 @@ from bridge.messages import (
 from bridge.profile_store import Profile, ProfileRequestError
 from bridge.rides import RideLibrary, RideRequestError
 from bridge.session import RideOwner
+from routes import Route
 
 log = structlog.get_logger(__name__)
 
@@ -62,11 +63,13 @@ class RidesDesk:
         self,
         ride_id: str,
         label: str | None,
-        route_name: str | None,
+        route: Route | None,
         workout: WorkoutResultData | None = None,
         rider: RideOwner | None = None,
+        *,
+        simulated: bool = False,
     ) -> None:
-        self._library.begin(ride_id, label, route_name, workout, rider)
+        self._library.begin(ride_id, label, route, workout, rider, simulated=simulated)
 
     def ride_finished(
         self,

@@ -5,6 +5,7 @@ import { formatDistance, formatDuration, formatStart, formatWhole, NO_VALUE } fr
 import { useActions, useModel } from '../useModel';
 import { QuitButton } from './ClosedScreen';
 import { DownloadButton, DownloadProblem } from './Download';
+import { EffortsOutcome } from './EffortsOutcome';
 import { Pictures } from './Pictures';
 import { useOutlook } from './StartScreen';
 import { WorkoutOutcome } from './WorkoutOutcome';
@@ -83,6 +84,7 @@ export function SummaryScreen({ summary }: { summary: SessionSummary }) {
         </div>
       </section>
       <div class="after-rest">
+        <EffortsOutcome efforts={summary.efforts} />
         {summary.workout && <WorkoutOutcome result={summary.workout} profileId={summary.profile_id} />}
         <section class="outcome" aria-label="More figures">
           <h2>More figures</h2>

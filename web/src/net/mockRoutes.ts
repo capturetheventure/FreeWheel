@@ -1,4 +1,5 @@
 import { createProfile } from '../ui/profile';
+import { findClimbs } from './mockEfforts';
 import { MockGpxError, readGpx, type MockTrack } from './mockGpx';
 import type {
   BiomeName,
@@ -176,7 +177,7 @@ function entry(id: string, source: RouteSource, { route, description }: MockTrac
   const { climbM, steepestPct } = createProfile(route);
   const last = points.length - 1;
   return {
-    route: { ...route, id },
+    route: { ...route, id, climbs: findClimbs(route) },
     automatic: biome,
     info: {
       ...{ id, name, description, source, total_distance_m, is_loop, biome, chosen_biome: null },

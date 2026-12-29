@@ -17,7 +17,7 @@ const past = (id: string, label: string | null, profile_id: string | null = null
   ...{ id, started_at: '2026-12-27T18:30:00+01:00', label, profile_id, rider_name: null },
   ...{ route_name: null, workout: null, duration_s: 60, distance_m: 500, avg_power_w: 200 },
   ...{ max_power_w: 300, avg_hr_bpm: null, avg_cadence_rpm: null, energy_kj: 12 },
-  ...{ elevation_gain_m: null, file_path: `/${id}.fit`, screenshots: [] },
+  ...{ elevation_gain_m: null, file_path: `/${id}.fit`, screenshots: [], efforts: [] },
 });
 
 /** What the bridge remembers, for as many browsers as connect. */

@@ -254,6 +254,27 @@ answers the clients.
 - To add a setting, give it a default in `ProfileSettings` and add it to
   `ProfilesChangeData` in `bridge/messages.py`. Files from before then stay readable.
 
+## Climbs and laps
+
+Every route knows its climbs ([`routes/climbs.py`](../routes/climbs.py)): 400 m or longer,
+15 m or more of gain, 3 % or more on average. On a ride with a route, each of them and each
+lap gets a time, and the fastest of a rider is their record.
+
+- **What counts.** A climb with a pause in it, by hand or automatic, has a time but is no
+  record. A lap may have stops of up to a tenth of its time. Whoever jumps, changes the
+  route or stops the ride on the way has no time there. Workouts and ERG count.
+- **Where records are.** In the `<ride>.json` of the ride that set them, and nowhere else: delete
+  a ride and its records go with it. That file has every climb and lap with its times along the
+  way, about one every 100 m, and a fingerprint of the road. A route that was renamed or added
+  again keeps its records, and one whose road has changed starts without any.
+- **Rides from before 0.1.2 have none.** Nothing in them says whether a simulated rider
+  rode them, so they aren't worked out later.
+- **With `--simulate`** rides are marked as simulated. They never count among real ones, but
+  a simulating bridge compares them with each other, so all of this can be tried.
+
+`bridge/records.py` does the timing without any I/O, and `bridge/records_desk.py` connects
+it to the ride, the files and the clients.
+
 ## Record a ride
 
 Before a session starts you can pedal around freely; nothing is recorded.
@@ -299,7 +320,8 @@ implemented in `bridge/session.py`, and the recording in
 
 Next to `<ride>.fit` there can be:
 
-- `<ride>.json`: the ride's name, its rider, its course and its workout.
+- `<ride>.json`: the ride's name, its rider, its course, its workout and its times of
+  climbs and laps.
 - `<ride>.start.jpg`, `.steepest.jpg`, `.highest.jpg`, `.top-speed.jpg` and
   `.finish.jpg`: pictures a client took. The bridge accepts one per moment, only
   for the ride in progress or up to a minute after it, only JPEG, and at most

@@ -84,6 +84,13 @@ class RoutePointData(_StrictModel):
     elevation_m: float
 
 
+class RouteClimbData(_StrictModel):
+    name: str
+    start_m: float
+    length_m: float  # on a loop it may reach into the next lap
+    gain_m: float
+
+
 class RouteLoadedData(_StrictModel):
     id: str
     name: str
@@ -91,6 +98,7 @@ class RouteLoadedData(_StrictModel):
     is_loop: bool
     biome: Biome | None = None
     points: list[RoutePointData]
+    climbs: list[RouteClimbData] = Field(default_factory=list)
 
 
 class WorkoutNoteData(_StrictModel):
@@ -166,6 +174,52 @@ class WorkoutResultData(_StrictModel):
     suggested_ftp_w: int | None = None
 
 
+EffortKind = Literal["climb", "lap"]
+
+
+class EffortData(_StrictModel):
+    """One go at a climb or a lap, from its first metre to its last."""
+
+    kind: EffortKind
+    name: str
+    lap: int  # from 1
+    start_m: float
+    length_m: float
+    started_at_s: float
+    time_s: float
+    paused: bool = False
+    counts: bool = True  # may be a record
+    best_s: float | None = None  # the time to beat back then
+    is_record: bool = False
+
+
+class EffortUnderWayData(_StrictModel):
+    kind: EffortKind
+    climb: int | None = None  # which of `route.loaded`'s; None: the lap
+    name: str
+    lap: int
+    started_at_s: float
+    behind_s: int | None = None  # below 0: ahead
+    paused: bool = False  # there was one in it: as a climb, it no longer counts
+
+
+class EffortsStateData(_StrictModel):
+    under_way: list[EffortUnderWayData] = Field(default_factory=list)
+    finished: list[EffortData] = Field(default_factory=list)  # a moment ago
+    climb_bests_s: list[float | None] = Field(default_factory=list)
+    lap_best_s: float | None = None
+
+
+class BestLapData(_StrictModel):
+    route_id: str
+    profile_id: str
+    time_s: float
+
+
+class RecordsListData(_StrictModel):
+    laps: list[BestLapData]
+
+
 class SessionSummaryData(_StrictModel):
     label: str | None = None
     profile_id: str | None = None
@@ -182,6 +236,7 @@ class SessionSummaryData(_StrictModel):
     save_error: str | None = None
     ride_id: str | None = None
     workout: WorkoutResultData | None = None
+    efforts: list[EffortData] = Field(default_factory=list)
 
 
 RouteSource = Literal["standard", "own", "given"]
@@ -243,6 +298,7 @@ class RideData(_StrictModel):
     elevation_gain_m: float | None = None
     file_path: str
     screenshots: list[RideScreenshotInfo] = Field(default_factory=list)
+    efforts: list[EffortData] = Field(default_factory=list)
 
 
 class RidesListData(_StrictModel):
@@ -621,6 +677,16 @@ class RouteLoadedMsg(_Envelope):
     data: RouteLoadedData
 
 
+class EffortsStateMsg(_Envelope):
+    type: Literal["efforts.state"]
+    data: EffortsStateData
+
+
+class RecordsListMsg(_Envelope):
+    type: Literal["records.list"]
+    data: RecordsListData
+
+
 class SessionSummaryMsg(_Envelope):
     type: Literal["session.summary"]
     data: SessionSummaryData
@@ -881,6 +947,8 @@ OutgoingMessage = Annotated[
     | WorkoutStateMsg
     | ProfilesListMsg
     | ProfilesAddedMsg
+    | EffortsStateMsg
+    | RecordsListMsg
     | SessionSummaryMsg
     | SensorDiscoveredMsg
     | TrainerStateMsg
@@ -942,6 +1010,8 @@ AnyMessage = Annotated[
     | WorkoutStateMsg
     | ProfilesListMsg
     | ProfilesAddedMsg
+    | EffortsStateMsg
+    | RecordsListMsg
     | SessionSummaryMsg
     | SensorDiscoveredMsg
     | TrainerStateMsg

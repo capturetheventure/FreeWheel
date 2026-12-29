@@ -54,14 +54,17 @@ class RoutesDesk:
         publish: Callable[[str], None],
         route_envelope: Callable[[Route], str],
         clock_ms: Callable[[], int],
+        listed: Callable[[], None] = lambda: None,
     ) -> None:
-        """`publish` sends a message to every client."""
+        """`publish` sends a message to every client. `listed` is called after they have
+        got the list of routes."""
         self._library = library
         self._state = state
         self._session = session
         self._publish = publish
         self._route_envelope = route_envelope
         self._clock_ms = clock_ms
+        self._listed = listed
         self._routes: list[RouteInfoData] | None = None
         self._lock = asyncio.Lock()
 
@@ -130,6 +133,7 @@ class RoutesDesk:
         payload = self.list_envelope()
         if payload is not None:
             self._publish(payload)
+            self._listed()
 
     async def _select(self, route_id: str | None) -> None:
         self._require_no_ride()

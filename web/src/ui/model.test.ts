@@ -136,7 +136,21 @@ const summary: SessionSummary = {
   save_error: null,
   ride_id: null,
   workout: null,
+  efforts: [],
 };
+
+it('knows the climbs under way only while the bridge is there', () => {
+  const { model, emit, connect, drop } = setup();
+  expect(model.state.efforts).toBeNull();
+  const efforts = { under_way: [], finished: [], climb_bests_s: [null], lap_best_s: 900 };
+  emit('efforts.state', efforts);
+  emit('records.list', { laps: [{ route_id: 'r', profile_id: 'p', time_s: 900 }] });
+  expect(model.state.efforts).toEqual(efforts);
+  drop();
+  expect(model.state.efforts).toBeNull();
+  connect();
+  expect(model.state.bestLaps).toHaveLength(1);
+});
 
 it('follows the bridge, not its own buttons', () => {
   const { model, sent, telemetry } = setup();
@@ -412,6 +426,7 @@ const ride: Ride = {
   elevation_gain_m: null,
   file_path: '/a.fit',
   screenshots: [],
+  efforts: [],
 };
 it('shows the summary of a ride that ended while disconnected', () => {
   const { model, emit, telemetry, connect, drop, lastData } = setup();

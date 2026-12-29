@@ -19,13 +19,16 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import pairwise
 from math import hypot
 from pathlib import Path
 
 from routes import cleaning, gpx
+from routes.climbs import CELL_M, Climb, find_climbs
 from routes.gpx import Biome, RouteError, TrackPoint
 from routes.projection import project, unproject
+from routes.shape import fingerprint
 
 # Distance between resampled points. At 10 m the straight line between two
 # points cuts a corner of 15 m radius (a tight hairpin) by 0.8 m, which is
@@ -141,6 +144,17 @@ class Route:
                 rise = p.elevation_m - self.points[back].elevation_m
                 steepest = max(steepest, 100.0 * rise / run)
         return steepest
+
+    @cached_property
+    def climbs(self) -> tuple[Climb, ...]:
+        """Those worth a time, in the order of the road."""
+        cells = max(1, round(self.total_distance_m / CELL_M))
+        cell_m = self.total_distance_m / cells
+        return find_climbs(self.profile(cells + 1), cell_m, is_loop=self.is_loop)
+
+    @cached_property
+    def fingerprint(self) -> str:
+        return fingerprint(self)
 
     def profile(self, count: int) -> list[float]:
         """`count` elevations at even distances from the start to the end."""

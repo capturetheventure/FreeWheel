@@ -267,6 +267,8 @@ def test_doc_has_an_example_for_every_message_type():
         "profiles.change",
         "profiles.remove",
         "workout.state",
+        "efforts.state",
+        "records.list",
         "workouts.get_list",
         "workouts.select",
         "workouts.add",

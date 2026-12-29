@@ -56,6 +56,10 @@ _ADVICE: dict[RouteProblem, str] = {
 }
 
 
+# For the list, and the road's fingerprint.
+_Described = tuple[RouteInfoData, str]
+
+
 class RouteRequestError(Exception):
     """The request can't be met. The message is for the rider."""
 
@@ -78,9 +82,11 @@ class RouteLibrary:
     def __init__(self, directory: Path) -> None:
         self.directory = directory
         self._given: Path | None = None
+        # The fingerprints of all routes in the list, by id.
+        self.roads: dict[str, str] = {}
         # By path: the file's time and size, and what we made of it (None if
         # it can't be ridden).
-        self._known: dict[Path, tuple[tuple[int, int], RouteInfoData | None]] = {}
+        self._known: dict[Path, tuple[tuple[int, int], _Described | None]] = {}
         self._chosen_biomes: dict[str, Biome] | None = None  # None: not read yet
 
     # ---- looking ---------------------------------------------------------
@@ -100,13 +106,16 @@ class RouteLibrary:
         rider's own by name. Only reads files that are new or have changed."""
         files = self._files()
         found = []
+        roads = {}
         for route_id, (source, path) in files.items():
-            info = self._describe(route_id, source, path)
-            if info is not None:
+            described = self._describe(route_id, source, path)
+            if described is not None:
+                info, roads[route_id] = described
                 chosen = self._biomes.get(route_id)
                 if chosen is not None:
                     info = info.model_copy(update={"biome": chosen, "chosen_biome": chosen})
                 found.append(info)
+        self.roads = roads
         paths = {path for _, path in files.values()}
         self._known = {path: known for path, known in self._known.items() if path in paths}
         own = sorted((r for r in found if r.source == "own"), key=lambda r: r.name.casefold())
@@ -144,9 +153,9 @@ class RouteLibrary:
             :MAX_OWN_ROUTES
         ]
 
-    def _describe(self, route_id: str, source: RouteSource, path: Path) -> RouteInfoData | None:
+    def _describe(self, route_id: str, source: RouteSource, path: Path) -> _Described | None:
         if source == "standard":
-            return _standard_info(path)
+            return _standard(path)
         try:
             stat = path.stat()
         except OSError:
@@ -154,14 +163,14 @@ class RouteLibrary:
         version = (stat.st_mtime_ns, stat.st_size)
         known = self._known.get(path)
         if known is None or known[0] != version:
-            info = None
+            described = None
             try:
                 if source == "own" and stat.st_size > MAX_FILE_BYTES:
                     raise RouteError(f"{path}: over {MAX_FILE_BYTES} bytes")
-                info = _info(self._read(route_id, path), source)
+                described = _describe(self._read(route_id, path), source)
             except (RouteError, OSError) as e:
                 log.warning("route_not_listed", file=str(path), reason=str(e))
-            known = (version, info)
+            known = (version, described)
             self._known[path] = known
         return known[1]
 
@@ -237,8 +246,8 @@ class RouteLibrary:
         to the route. Returns what that makes it. Raises `RouteRequestError`, or
         `OSError` if it can't be written; then nothing has changed."""
         source, path = self._files().get(route_id, (None, None))
-        info = None if source is None or path is None else self._describe(route_id, source, path)
-        if info is None or info.biome is None:
+        described = source and path and self._describe(route_id, source, path)
+        if not described or described[0].biome is None:
             raise RouteRequestError("This route isn't there any more.")
         before = self._biomes
         after = {key: value for key, value in before.items() if key != route_id}
@@ -251,7 +260,7 @@ class RouteLibrary:
             except OSError:
                 self._chosen_biomes = before
                 raise
-        return biome or info.biome
+        return biome or described[0].biome
 
     @property
     def _biomes_path(self) -> Path:
@@ -313,13 +322,13 @@ class RouteLibrary:
 
 
 @cache
-def _standard_info(path: Path) -> RouteInfoData:
+def _standard(path: Path) -> _Described:
     """These don't change while the bridge runs."""
-    return _info(load_route(path), "standard")
+    return _describe(load_route(path), "standard")
 
 
-def _info(route: Route, source: RouteSource) -> RouteInfoData:
-    return RouteInfoData(
+def _describe(route: Route, source: RouteSource) -> _Described:
+    info = RouteInfoData(
         id=route.id,
         name=route.name,
         description=route.description,
@@ -331,3 +340,4 @@ def _info(route: Route, source: RouteSource) -> RouteInfoData:
         steepest_pct=round(route.steepest_pct, 1),
         profile=[round(e, 1) for e in route.profile(PROFILE_POINTS)],
     )
+    return info, route.fingerprint

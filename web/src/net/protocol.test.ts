@@ -168,6 +168,41 @@ describe('parseServerMessage', () => {
     });
   });
 
+  it('reads climbs and laps, leaving out what it does not know', () => {
+    const lap = {
+      ...{ kind: 'lap', name: 'Lap 1', lap: 1, start_m: 0, length_m: 5000, started_at_s: 0 },
+      ...{ time_s: 911.8, paused: true, counts: true, best_s: null, is_record: true },
+    };
+    const way = {
+      ...{ kind: 'climb', climb: 0, name: 'The climb', lap: 2, started_at_s: 950 },
+      ...{ behind_s: -4, paused: false },
+    };
+    const data = {
+      ...{ under_way: [way], finished: [lap], climb_bests_s: [null, 205.3], lap_best_s: 911.8 },
+    };
+    const sprint = { ...lap, kind: 'sprint' };
+    expect(parse('efforts.state', { ...data, finished: [sprint, lap] })).toMatchObject({
+      message: { data },
+    });
+    expect(parse('efforts.state', {})).toMatchObject({
+      message: { data: { under_way: [], finished: [], climb_bests_s: [], lap_best_s: null } },
+    });
+    const laps = [{ route_id: 'r', profile_id: 'p', time_s: 911.8 }];
+    expect(parse('records.list', { laps })).toMatchObject({ message: { data: { laps } } });
+  });
+
+  it('gets along with a bridge that times nothing', () => {
+    const route = parse('route.loaded', createDemoRoute());
+    expect(route).toMatchObject({ message: { data: { climbs: [] } } });
+    const figures = {
+      ...{ duration_s: 1, distance_m: 1, avg_power_w: 1, max_power_w: 1, energy_kj: 1 },
+      ...{ id: 'a', started_at: '2026-12-27T18:30:00+01:00', file_path: '/a.fit' },
+    };
+    for (const type of ['session.summary', 'rides.updated']) {
+      expect(parse(type, figures)).toMatchObject({ message: { data: { efforts: [] } } });
+    }
+  });
+
   it('reads the state of the trainer', () => {
     const data = {
       controllable: true,

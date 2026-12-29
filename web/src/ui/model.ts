@@ -1,8 +1,10 @@
 import { STAND_IN_ROUTE_ID } from '../net/freeRideWorld';
 import type {
   AppInfo,
+  BestLap,
   ClientCommand,
   DeviceRole,
+  EffortsState,
   ProtocolError,
   RemoteButton,
   RemoteState,
@@ -118,6 +120,10 @@ export interface AppState {
   workouts: WorkoutInfo[] | null;
   /** The chosen one and how far it is. `null` until the bridge has said. */
   workout: WorkoutState | null;
+  /** The climbs and laps of the ride. `null` until the bridge has said; an older one never does. */
+  efforts: EffortsState | null;
+  /** Every rider's, on every route. The same goes for them. */
+  bestLaps: BestLap[] | null;
   /** The same three as for routes. */
   addingWorkout: boolean;
   choosingWorkout: { id: string | null } | null;
@@ -236,6 +242,8 @@ export class AppModel {
       addedRoute: null,
       workouts: null,
       workout: null,
+      efforts: null,
+      bestLaps: null,
       addingWorkout: false,
       choosingWorkout: null,
       addedWorkout: null,
@@ -810,7 +818,7 @@ export class AppModel {
     }
     this.downloadFailed('The connection was lost before the file arrived. Try again.');
     this.set({
-      ...{ connection, telemetry: null },
+      ...{ connection, telemetry: null, efforts: null },
       ...{ addingRoute: false, choosingRoute: null },
       ...{ addingWorkout: false, choosingWorkout: null },
       addingRider: false,
@@ -840,6 +848,10 @@ export class AppModel {
       }
       case 'workout.state':
         return this.onWorkout(message.data);
+      case 'efforts.state':
+        return this.set({ efforts: message.data });
+      case 'records.list':
+        return this.set({ bestLaps: message.data.laps });
       case 'profiles.list':
         return this.book.onList(message.data.profiles);
       case 'profiles.added':
