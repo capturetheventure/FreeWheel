@@ -130,7 +130,7 @@ from bridge.stopping import console_events
 from bridge.trainer import NO_RIDE, TrainerDriver
 from bridge.workout_library import WorkoutLibrary
 from bridge.workouts_desk import SETS_THE_POWER, WorkoutsDesk
-from physics.gears import Drivetrain
+from physics.gears import DEFAULT_RATIOS, Drivetrain
 from recording import recover_rides
 from routes import Route, RouteError, load_route
 from sensors import ble
@@ -1324,7 +1324,7 @@ def _ratio(text: str) -> float:
     "drivetrain",
     metavar="LIST",
     callback=_parse_gear_ratios,
-    show_default="24 gears from 0.75 to 5.49",
+    show_default=f"{len(DEFAULT_RATIOS)} gears from {DEFAULT_RATIOS[0]} to {DEFAULT_RATIOS[-1]}",
     help=(
         "Virtual gears, as front/rear teeth or as numbers: 34/30,34/25,50/17,50/11. "
         "Rides start in the one closest to 2.4, which feels like the trainer without gears."

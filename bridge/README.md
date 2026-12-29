@@ -154,9 +154,9 @@ ones a new rider starts with.
   ten seconds without cadence and power and goes on after one second of pedalling.
   A cadence that only the trainer reports doesn't count below 40 rpm and 10 W, since some
   report one when nobody is pedalling.
-  A rider who rolls downhill or goes faster than 40 km/h is coasting, not stopping,
-  unless the trainer holds a power. A trainer that reports nothing doesn't count as a
-  stop.
+  A rider who rolls downhill or goes faster than 30 km/h is coasting, not stopping, also
+  with ERG on, but not while a workout has a target. A trainer that reports nothing
+  doesn't count as a stop.
 - **Trainer difficulty** is 100 % at first. At 50 % the trainer simulates half of a
   course's gradient. Speed, position and recording go by the real one.
 
@@ -545,11 +545,11 @@ speed still follows from power and the road, and `gradient_pct` in telemetry is
 the road's. [`physics/gears.py`](../physics/gears.py) turns gear and road into the
 gradient to send, and explains the formula. In short:
 
-- **24 gears, ratios 0.75 to 5.49.** The bridge starts in the one closest to 2.4
+- **24 gears, ratios 0.39 to 5.49.** The bridge starts in the one closest to 2.4
   (gear 12), in which the trainer gets exactly the road's gradient.
 - **On the flat**, a gear is worth about half a percent of gradient near the
-  middle; the range is -1.9 % to +7 %. **On a climb** the gradient is multiplied
-  as well, so 10 % feels like 1.2 % in the first gear.
+  middle; the range is -2 % to +7 %. **On a climb** the gradient is multiplied
+  as well, so 15 % feels like 0.4 % in the first gear.
 - **A bigger gear is never easier**, also downhill. Gears alone never ask for more
   than 20 %, because some trainers refuse values beyond their range.
 - **A shift is sent at once**, not at the next half-second. Shifts within 150 ms
