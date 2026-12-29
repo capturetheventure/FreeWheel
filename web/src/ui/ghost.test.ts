@@ -79,3 +79,15 @@ it('finds the ghosts to choose from, and the chosen one', () => {
   expect(ghostFigures(annas[0]!, true)).toBe('First lap in 12:34');
   expect(ghostFigures(annas[1]!, true)).toBe('4.20 km in 11:40');
 });
+
+it('compares two rides to the end of a road, and lets that stand when one rides on', () => {
+  const road = { ...route, is_loop: false, total_distance_m: 900 };
+  const look = watch(road);
+  expect(ghostNote(look(95, 899))).toBe('5 s behind your ghost');
+  expect(ghostNote(look(95.2, 901))).toBe('5 s behind your ghost');
+  expect(look(125, 1200)).toEqual({ behindS: 5, beyond: false, aheadM: null });
+  // The ghost still on its way is as far back as it is on the road.
+  const ahead = watch(road);
+  ahead(80, 899);
+  expect(ahead(85, 1000)).toEqual({ behindS: -10, beyond: false, aheadM: -50 });
+});

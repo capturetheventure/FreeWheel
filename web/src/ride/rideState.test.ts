@@ -158,3 +158,13 @@ it('keeps the riding time, which stands still in a pause, and the laps before', 
   opened.receive(message, 1);
   expect(opened.lapsBefore).toBeCloseTo(2 * route.length);
 });
+
+it('has no laps on a road with an end, although the distance counts on there', () => {
+  const road = new Route({ ...createDemoRoute(), is_loop: false });
+  const state = new RideState();
+  state.setRoute(road);
+  const message = frame(1, road.length, 0);
+  message.data.distance_m = road.length + 500;
+  state.receive(message, 1);
+  expect(state.lapsBefore).toBe(0);
+});

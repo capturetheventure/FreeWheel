@@ -96,7 +96,8 @@ export class RideState {
     } else {
       this.latestPosition = this.position;
     }
-    this.lapsBefore = message.data.distance_m - this.latestPosition;
+    // On a road with an end the distance counts on there, but that is no lap.
+    this.lapsBefore = this.route?.isLoop ? message.data.distance_m - this.latestPosition : 0;
   }
 
   update(dt: number, now: number): void {

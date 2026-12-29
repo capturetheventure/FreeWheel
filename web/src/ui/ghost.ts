@@ -27,13 +27,15 @@ export interface GhostLook {
 export class GhostWatch {
   private loaded: GhostLoaded | null = null;
   private track: GhostTrack | null = null;
+  /** Where the road ends, if it does. */
+  private limitM = Infinity;
   private behindS: number | null = null;
   private beyondSince: number | null = null;
 
   load(message: GhostLoaded, route: RouteLoaded | null): void {
     this.loaded = message;
-    const limit = route && !route.is_loop ? route.total_distance_m : Infinity;
-    this.track = message.ghost && new GhostTrack(message.ghost, limit);
+    this.limitM = route && !route.is_loop ? route.total_distance_m : Infinity;
+    this.track = message.ghost && new GhostTrack(message.ghost, this.limitM);
     this.behindS = this.beyondSince = null;
   }
 
@@ -41,8 +43,10 @@ export class GhostWatch {
     now: Pick<TelemetryState, 'ride_id' | 'session_elapsed_s' | 'distance_m'>,
   ): GhostLook | null {
     const { track, loaded } = this;
-    const { session_elapsed_s: elapsed, distance_m: distance } = now;
+    const { session_elapsed_s: elapsed } = now;
     if (!track || elapsed === null || loaded?.for_ride !== now.ride_id) return null;
+    // The distance counts on where the road has ended.
+    const distance = Math.min(now.distance_m, this.limitM);
     const aheadM = elapsed <= track.endS ? track.at(elapsed).distance - distance : null;
     const then = track.timeAt(distance);
     if (then === null || distance > track.endM) {
@@ -50,6 +54,8 @@ export class GhostWatch {
       this.behindS = null;
       return { behindS: null, beyond: elapsed - this.beyondSince < BEYOND_S, aheadM };
     }
+    // Both got to the end of the road. What was between them there stands.
+    if (distance === this.limitM) return { behindS: this.behindS, beyond: false, aheadM };
     if (distance < FROM_M) return { behindS: null, beyond: false, aheadM };
     const behind = elapsed - then;
     if (this.behindS === null || Math.abs(behind - this.behindS) >= RESTLESS_S) {
