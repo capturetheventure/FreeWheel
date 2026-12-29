@@ -45,11 +45,13 @@ from dataclasses import dataclass
 
 from physics.simulation import G, RideParams
 
-# Chainring teeth divided by sprocket teeth. The range of the usual virtual
-# drivetrain (Zwift's 24 gears, which other apps have adopted): steps of about
-# 15 % in the climbing gears, 7 % at the fast end.
+# Chainring teeth divided by sprocket teeth. As many gears as in the usual virtual
+# drivetrain (Zwift's 24, which other apps have adopted), and the same upwards from
+# the neutral one, in steps of about 7 %. Downwards it goes on where that and real
+# bikes end, at 0.75: there a rider of 100 W has to stop at 12 %, since below some
+# 50 rpm nobody likes to pedal. The easiest gear makes such a wall as light as the flat.
 DEFAULT_RATIOS = (
-    *(0.75, 0.87, 0.99, 1.11, 1.23, 1.38, 1.53, 1.68, 1.86, 2.04, 2.22, 2.40),
+    *(0.39, 0.50, 0.62, 0.77, 0.93, 1.11, 1.31, 1.53, 1.75, 1.97, 2.18, 2.40),
     *(2.61, 2.82, 3.03, 3.24, 3.49, 3.74, 3.99, 4.24, 4.54, 4.84, 5.14, 5.49),
 )
 

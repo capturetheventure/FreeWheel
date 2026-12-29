@@ -92,7 +92,7 @@ gradient by 0.5 %. Each change has a `trainer_target_applied` in the log.
 trainer without gears.
 
 - At 0 %, each gear up to 24 is harder than the last, until the trainer's limit. Towards
-  gear 1 it hardly changes any more.
+  gear 1 it hardly changes any more: those gears are for steep climbs.
 - Hold `K` for two seconds: the resistance follows without jerks.
 - In the log a shift changes the gradient that is sent, while the one on screen stays.
   That is how the gears work.

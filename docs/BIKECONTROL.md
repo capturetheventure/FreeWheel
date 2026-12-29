@@ -168,7 +168,8 @@ FreeWheel, because BikeControl already lets you put any of them on any button.
 There are 24, from easy to hard. Every ride starts in gear 12, which feels
 exactly like the trainer without gears. The number is on the ride screen. Gears
 change how hard it is to pedal, never your speed directly: that comes from your
-power alone, as without gears.
+power alone, as without gears. The first three are easier than any on a real road bike:
+in gear 1 a climb of 15 % is as light as a flat road.
 
 For your own bike's gears, give the bridge the teeth of chainring and sprocket:
 

@@ -43,9 +43,11 @@ def test_every_shift_near_neutral_can_be_felt_on_the_flat():
 
 
 def test_the_extremes_stay_usable():
-    # The easiest gear tames a climb without turning it into a descent ...
-    assert 0 < felt(10, 1) < 4
-    # ... and has no more to give on the flat than taking the resistance away.
+    # The easiest gear makes a wall as light as the flat, but still not a descent ...
+    assert 0 < felt(15, 1) < 1
+    # ... and one that real bikes have is a few shifts away.
+    assert 2 < felt(15, 4) < 4
+    # On the flat it has no more to give than taking the resistance away.
     assert -2.1 < felt(0, 1) < 0
     # The hardest one is hard on the flat but not a wall.
     assert 5 < felt(0, 24) < 8
