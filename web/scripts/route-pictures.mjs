@@ -3,7 +3,7 @@
  * drawn by FreeWheel, one view of every route it ships and one of every landscape for
  * the routes riders add. Run it again when a landscape has changed:
  *
- *   npm run pictures                      all of them, in about three minutes
+ *   npm run pictures                      all of them, in two to three minutes
  *   npm run pictures -- larch-pass coast  just these
  *
  * It needs Chrome (or CHROME=/path/to/one) and a computer whose graphics can draw them.
@@ -22,26 +22,45 @@ const MAX_BYTES = 40_000;
 const FOLDER = fileURLToPath(new URL('../src/ui/pictures/', import.meta.url));
 const PORT = Number(process.env.PORT ?? 5198);
 
-/** Where along the route, 0 to 1, and which way the camera looks from there. `calm` keeps kangaroos from running out of the picture. */
+/**
+ * What is worth a picture on each route, in the light that suits it. The road needn't be in
+ * it. The page lays the course's profile over the lowest third, so nothing that matters
+ * should be there.
+ *
+ * `at`: where along the route, 0 to 1. `side`: metres right of the middle of the road there,
+ * and `up`: above the ground. `turn`: which way the camera looks, radians to the right of where
+ * the road goes, and `pitch`: how far upwards. `fov`: from top to bottom, degrees.
+ */
 const VIEWS = {
-  'demo-loop': { at: 0.2 },
-  'polder-ring': { at: 0.05 },
-  'saltbush-straight': { at: 0.05 },
-  'heather-hills': { at: 0.05 },
-  'cuttlebone-coast': { at: 0.5 },
-  'ember-dome': { at: 0.5 },
-  'lantern-head': { at: 0.05 },
-  'three-walls': { at: 0.2 },
-  'larch-pass': { at: 0.5 },
-  'long-way-round': { at: 0 },
+  // The chapel down in the valley.
+  'demo-loop': { look: 'day', at: 0.0556, side: 6, up: 4, turn: 1.38, pitch: -0.24, fov: 44 },
+  // Farms against the evening sky.
+  'polder-ring': { look: 'golden', at: 0.7222, side: 7, up: 2, turn: 1.25, pitch: 0.05, fov: 40 },
+  // A dome behind desert oaks.
+  'saltbush-straight': { look: 'morning', at: 0.3889, side: 8, up: 2, turn: 2.1, pitch: 0.07, fov: 42 },
+  // The sun goes down behind a field of wheat.
+  'heather-hills': { look: 'golden', at: 0.1667, side: -6, up: 3, turn: 3.7, pitch: 0, fov: 50 },
+  // White sand and turquoise water.
+  'cuttlebone-coast': { look: 'day', at: 0.3889, side: 7, up: 7, turn: 2.05, pitch: -0.08, fov: 48 },
+  // The dome itself, in the last light.
+  'ember-dome': { look: 'golden', at: 0.7222, side: -9, up: 2.5, turn: 4.61, pitch: 0.12, fov: 46 },
+  // The island in the evening.
+  'lantern-head': { look: 'golden', at: 0.6111, side: 7, up: 4, turn: 1.15, pitch: -0.04, fov: 48 },
+  // Up between the trees.
+  'three-walls': { look: 'day', at: 0.3889, side: 0, up: 4, turn: 3.05, pitch: -0.08, fov: 52 },
+  // The towers above the clouds, glowing.
+  'larch-pass': { look: 'golden', at: 0.5, side: -7, up: 4, turn: 4.6, pitch: 0.05, fov: 44 },
+  // Hay, and mountains far away.
+  'long-way-round': { look: 'day', at: 0.6111, side: -7, up: 4, turn: 4.85, pitch: 0.02, fov: 40 },
 };
 
 /** For routes without a picture of their own: a view of one that has this landscape. */
 const LANDSCAPES = {
-  countryside: { of: 'three-walls', at: 0.95 },
-  alpine: { of: 'larch-pass', at: 0.65 },
-  outback: { of: 'ember-dome', at: 0.8396, yaw: -0.6, lift: 0.12, distance: 4, calm: true },
-  coast: { of: 'lantern-head', at: 0.8 },
+  countryside: { of: 'polder-ring', look: 'day', at: 0.0556, side: 7, up: 2, turn: 0.95, pitch: 0.05, fov: 44 },
+  alpine: { of: 'larch-pass', look: 'day', at: 0.7222, side: -7, up: 4, turn: 5.4, pitch: 0.1, fov: 42 },
+  // Kangaroos, and a dome behind them.
+  outback: { of: 'ember-dome', look: 'day', at: 0.1375, side: 2.5, up: 1.6, turn: 1.1, pitch: -0.03, fov: 36 },
+  coast: { of: 'cuttlebone-coast', look: 'day', at: 0.6111, side: 7, up: 7, turn: 2.3, pitch: -0.06, fov: 50 },
 };
 
 const CHROMES = [
@@ -111,7 +130,8 @@ async function openPage(address, url) {
     ...{ width: WIDTH * 2, height: HEIGHT * 2, deviceScaleFactor: 1, mobile: false },
   });
   await send('Page.navigate', { url });
-  return { send, run, until };
+  const close = () => send('Page.close');
+  return { send, run, until, close };
 }
 
 /** As good as fits. */
@@ -123,6 +143,37 @@ async function capture({ send }) {
     if (picture.length <= MAX_BYTES || quality < 30) return picture;
   }
 }
+
+/** The camera stands where `view` says instead of following the rider, who isn't in the picture. */
+const TAKE_THE_CAMERA = `
+  document.head.insertAdjacentHTML('beforeend', '<style>.ui { display: none !important }</style>');
+  freewheel.scene.getObjectByName('rider').scale.setScalar(1e-6);
+  const { chase } = freewheel;
+  const { update } = chase;
+  chase.update = (target) => {
+    update.call(chase, target);
+    if (!window.view) return;
+    const { side, up, turn, pitch, fov } = window.view;
+    const { camera } = chase;
+    const { position, heading, groundHeight } = target;
+    const x = position.x + Math.cos(heading) * side;
+    const z = position.z + Math.sin(heading) * side;
+    camera.position.set(x, groundHeight(x, z) + up, z);
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    const y = camera.position.y + Math.tan(pitch);
+    camera.lookAt(x + Math.sin(heading + turn), y, z - Math.cos(heading + turn));
+  };
+`;
+
+/** Kangaroos stay where they are: for all they know, whoever is there is far away. */
+const CALM = `
+  const mobs = freewheel.scene.getObjectByName('kangaroos')?.userData.mobs ?? [];
+  for (const roo of mobs.flatMap((mob) => mob.roos)) {
+    const { update } = roo;
+    roo.update = (dt, _visitor, heightAt) => update.call(roo, dt, { x: 1e6, z: 0 }, heightAt);
+  }
+`;
 
 const jobs = [
   ...Object.entries(VIEWS).map(([id, view]) => ({ name: id, of: id, ...view })),
@@ -141,50 +192,43 @@ let browser;
 try {
   await server.listen();
   browser = await openBrowser(profile);
-  const page = await openPage(
-    browser.address,
-    `http://127.0.0.1:${PORT}/?mock=1&quality=high&look=day`,
-  );
-  const { run, until } = page;
-  await until('window.freewheel?.stage.current && !document.querySelector("#curtain") && freewheel.ui.state.routes');
-  // The land alone: the rider in the picture would be somebody else.
-  await run(`
-    document.head.insertAdjacentHTML('beforeend', '<style>.ui { display: none !important }</style>');
-    freewheel.scene.getObjectByName('rider').scale.setScalar(1e-6);
-  `);
   mkdirSync(FOLDER, { recursive: true });
   let total = 0;
-  for (const { name, of, at, yaw = 0, lift = 0.3, distance = 9, calm = false } of jobs) {
-    if (wanted.length > 0 && !wanted.includes(name)) continue;
-    await run(`
-      const { ui } = freewheel;
-      ui.leaveTest();
-      if (ui.state.routes.selected !== '${of}') ui.chooseRoute('${of}');
-    `);
-    await until(`freewheel.ui.state.routes.selected === '${of}'
-      && freewheel.stage.current.route.name === freewheel.ui.state.route.name
-      && freewheel.loading.shown === null`);
-    await pause(500);
-    await run('freewheel.ui.testRoute()');
-    await until('freewheel.test.road');
-    await run(`
-      const { test } = freewheel;
-      const roos = freewheel.scene.getObjectByName('kangaroos')?.userData.mobs.flatMap((mob) => mob.roos) ?? [];
-      for (const roo of ${calm} ? roos : []) {
-        const { update } = roo;
-        // For all it knows, whoever is there is far away.
-        roo.update = (dt, _visitor, heightAt) => update.call(roo, dt, { x: 1e6, z: 0 }, heightAt);
+  for (const look of new Set(jobs.map((job) => job.look))) {
+    const now = jobs.filter((job) => job.look === look && (wanted.length === 0 || wanted.includes(job.name)));
+    if (now.length === 0) continue;
+    const page = await openPage(browser.address, `http://127.0.0.1:${PORT}/?mock=1&quality=high&look=${look}`);
+    const { run, until, close } = page;
+    await until('window.freewheel?.stage.current && !document.querySelector("#curtain") && freewheel.ui.state.routes');
+    await run(TAKE_THE_CAMERA);
+    let there = null;
+    for (const { name, of, at, ...view } of now.sort((a, b) => a.of.localeCompare(b.of))) {
+      if (there !== of) {
+        await run(`
+          const { ui } = freewheel;
+          ui.leaveTest();
+          if (ui.state.routes.selected !== '${of}') ui.chooseRoute('${of}');
+        `);
+        await until(`freewheel.ui.state.routes.selected === '${of}'
+          && freewheel.stage.current.route.name === freewheel.ui.state.route.name
+          && freewheel.loading.shown === null`);
+        await pause(500);
+        await run('freewheel.ui.testRoute()');
+        await until('freewheel.test.road');
+        await run(CALM);
+        there = of;
       }
-      test.position = ${at} * test.road.length;
-      Object.assign(test.camera.at, ${JSON.stringify({ yaw, lift, distance })});
-    `);
-    await pause(2500); // the land there is built, and the light settles
-    await run('freewheel.chase.snap()');
-    await pause(1500);
-    const picture = await capture(page);
-    writeFileSync(join(FOLDER, `${name}.webp`), picture);
-    total += picture.length;
-    console.log(`${name}.webp  ${(picture.length / 1000).toFixed(0)} kB`);
+      await run(`
+        freewheel.test.position = ${at} * freewheel.test.road.length;
+        window.view = ${JSON.stringify(view)};
+      `);
+      await pause(4000); // the land there is built, and the light settles
+      const picture = await capture(page);
+      writeFileSync(join(FOLDER, `${name}.webp`), picture);
+      total += picture.length;
+      console.log(`${name}.webp  ${(picture.length / 1000).toFixed(0)} kB`);
+    }
+    await close();
   }
   console.log(`${(total / 1000).toFixed(0)} kB in all`);
 } finally {

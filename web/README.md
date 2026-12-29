@@ -446,7 +446,7 @@ is 6 kB of the 17 kB gzipped that all screens together add to a bundle of
 **Pictures of the routes** (`ui/pictures/`) are the app's own views of its worlds, one for each
 route that comes with FreeWheel and one for each landscape, which is for all others. They
 are the only pictures in the repository that the page shows. `npm run pictures` makes them
-again with an installed Chrome, in about three minutes; `npm run pictures -- larch-pass alpine`
+again with an installed Chrome, in two to three minutes; `npm run pictures -- larch-pass alpine`
 makes only those. Do that when a landscape has changed a lot, or for a new route, whose view is
 chosen in [`scripts/route-pictures.mjs`](scripts/route-pictures.mjs). A test checks that none
 is missing and that they stay under 600 kB together.
