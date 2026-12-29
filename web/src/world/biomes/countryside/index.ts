@@ -1,9 +1,9 @@
-import { LOOKS } from '../../look/looks';
 import { createGroundMaterial } from '../../materials';
 import { BIRCH, BUSH, LINDEN, OAK, PINE, SPRUCE } from '../../plants/species';
 import type { Biome } from '../biome';
 import { plant } from './flora';
 import { countrysideLand } from './land';
+import { COUNTRYSIDE_LOOKS } from './looks';
 import { roadside } from './roadside';
 
 /** Fields, hedges and leafy woods between gentle hills. */
@@ -32,5 +32,5 @@ export const countryside: Biome = {
     clouds: { heaped: 1, veils: 0.3, steps: 80 },
     hills: { radius: 900, always: false },
   },
-  looks: LOOKS,
+  looks: COUNTRYSIDE_LOOKS,
 };
