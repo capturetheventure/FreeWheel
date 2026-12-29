@@ -42,6 +42,7 @@ import { SHADOW_LAYERS } from '../shadows';
 import type { WorldTextures } from '../textures';
 import { addBuilding } from './buildings';
 import { addDeck } from './decks';
+import { fillKangaroo } from './kangarooSign';
 import type { Post, RoadsidePlan, Sign, Spot, Stretch } from './plan';
 import { ShapeBuilder, SURFACE } from './shapes';
 
@@ -600,22 +601,7 @@ function drawSign({ kind, text }: Sign, w: number, h: number): HTMLCanvasElement
   return canvas;
 }
 
-const YELLOW = '#f0b01c';
-
-/** A kangaroo in the middle of a leap, facing left: limbs as lines of some width, in hundredths of the sign. */
-const KANGAROO: readonly (readonly [width: number, ...points: (readonly [number, number])[]])[] = [
-  [6, [40, 41], [33, 35], [28, 32]],
-  [2.4, [30, 30], [33, 24]],
-  [2.4, [28, 30], [29, 23]],
-  [3, [39, 47], [35, 56], [30, 55]],
-  [10, [60, 54], [51, 62]],
-  [4.4, [50, 63], [60, 71]],
-  [3.4, [60, 71], [45, 77]],
-  [7, [62, 51], [71, 53]],
-  [5, [70, 53], [79, 58]],
-  [3, [78, 58], [88, 60]],
-];
-const KANGAROO_BODY = [[26, 32.5, 6.5, 3.6, 0.35], [49, 47, 14, 8, 0.45], [60, 52, 9.5, 8, 0.3]] as const;
+const YELLOW = '#fcd012';
 
 /** Yellow and on its point: an animal, or the slope ahead. */
 function drawDiamond({ kind, text }: Sign): HTMLCanvasElement {
@@ -641,20 +627,7 @@ function drawDiamond({ kind, text }: Sign): HTMLCanvasElement {
   outline(15);
   c.stroke();
   if (kind === 'kangaroo') {
-    const unit = (size / 100) * 0.84;
-    c.translate(size * 0.055, size * 0.09);
-    c.lineCap = 'round';
-    for (const [thick, ...points] of KANGAROO) {
-      c.lineWidth = thick * unit;
-      c.beginPath();
-      for (const [x, y] of points) c.lineTo(x * unit, y * unit);
-      c.stroke();
-    }
-    for (const [x, y, long, high, tilt] of KANGAROO_BODY) {
-      c.beginPath();
-      c.ellipse(x * unit, y * unit, long * unit, high * unit, tilt, 0, Math.PI * 2);
-      c.fill();
-    }
+    fillKangaroo(c, size);
     return canvas;
   }
   c.textAlign = 'center';

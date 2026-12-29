@@ -70,7 +70,8 @@ changing the type of a field raises that message's `v`. The document has
 - Comments say why, not what.
 - Text on screen and in documents is plain and short, and says what isn't tried.
 - **Pictures, models, sounds and fonts:** the world, the rider and the sound are made in
-  code, and nothing is copied from elsewhere. Please keep it that way. A new package in the
+  code, and nothing is copied from elsewhere but the outline of a road sign's kangaroo. Please
+  keep it that way. A new package in the
   page's `dependencies` needs a permissive licence and an entry in
   [THIRD_PARTY_NOTICES.txt](web/public/THIRD_PARTY_NOTICES.txt).
 

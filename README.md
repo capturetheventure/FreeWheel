@@ -37,8 +37,9 @@ subscription.
 | Before a ride | Choosing a route |
 
 The pictures show the app with its simulated rider. Everything you see and hear is made
-in code: there are no photographs, models or recordings in it. The small pictures of the routes
-are the app's own views of its worlds.
+in code: there are no photographs, models or recordings in it. Only the kangaroo on the yellow
+road sign is the outline from the real one, by Standards Australia (CC BY 3.0 AU). The small
+pictures of the routes are the app's own views of its worlds.
 
 ## What you need
 

@@ -9,6 +9,7 @@ it, and has to go with every copy of it.
     meshoptimizer's decoder, in three.js  MIT
     Preact                                MIT
     Barlow Semi Condensed, a font         OFL-1.1
+    Kangaroo on a road sign, an outline   CC-BY-3.0-AU
 
 FreeWheel's Python packages are not listed: FreeWheel contains no copies of them. uv
 fetches each from its own publisher, together with its licence.
@@ -454,3 +455,17 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+==============================================================================
+Kangaroo on a road sign
+==============================================================================
+
+https://commons.wikimedia.org/wiki/File:Australia_road_sign_W5-29.svg
+
+The kangaroo on the yellow road signs is from "Australia road sign W5-29" by
+Standards Australia, under the Creative Commons Attribution 3.0 Australia licence:
+
+https://creativecommons.org/licenses/by/3.0/au/
+
+Changed: only the outline of the animal is used, drawn onto a sign of FreeWheel's
+own. Standards Australia has nothing to do with FreeWheel.
