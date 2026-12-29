@@ -17,6 +17,8 @@ subscription.
 - **Different landscapes:** countryside, high mountains, the Australian outback and a
   coast with white beaches, by day, in the morning or at sunset. You can choose one for
   each route.
+- **Race yourself.** Climbs and laps are timed, and your best ride on a route comes along as
+  a ghost.
 - **Structured workouts.** Six are included, and you can add `.zwo` files. The trainer
   holds the targets (ERG).
 - **Virtual gears**, shifted with keys or from the handlebar with a
@@ -33,6 +35,8 @@ subscription.
 | Countryside, in the morning | Outback, at sunset |
 | ![Coast: a road beside a white beach and a turquoise bay](docs/images/coast.jpg) | ![A workout: target, time left and what comes next](docs/images/workout.jpg) |
 | Coast | A workout |
+| ![The rider from the side, kangaroos hopping away in front of a red dome of rock](docs/images/kangaroos.jpg) | ![A pale blue rider a little ahead on the road, and the note: 1 s behind your ghost](docs/images/ghost.jpg) |
+| Kangaroos, with the camera turned | Racing your own ghost |
 | ![The start screen: the chosen route with its length, climbing and profile, below it workout, devices and Start ride](docs/images/start-screen.jpg) | ![The routes as pictures of their land, each with its profile, length, climbing and steepest part](docs/images/routes.jpg) |
 | Before a ride | Choosing a route |
 
