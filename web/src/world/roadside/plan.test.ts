@@ -3,6 +3,7 @@ import { createDemoRoute } from '../../route/demoRoute';
 import { Route } from '../../route/route';
 import { CLEAR, clearances, ROAD_HALF_WIDTH } from '../dimensions';
 import { createGround } from '../ground';
+import { ridingLine } from '../road/shape';
 import { mountainPass, switchback } from '../testRoutes';
 import { BUILDING_RADIUS, createObstacles, planRoadside, type Stretch } from './plan';
 
@@ -55,15 +56,22 @@ it('secures the drops of a mountain pass and marks its hairpins', () => {
   expect(plan.signs.some((s) => s.kind === 'climb' && s.text === '9 %')).toBe(true);
 });
 
-it('signs whole kilometres on the right-hand side', () => {
-  const route = new Route(createDemoRoute());
-  const { signs } = planRoadside(route, createGround(route));
+it.each([
+  ['countryside', 1],
+  ['alpine', 1],
+  ['outback', -1],
+  ['coast', -1],
+] as const)('signs whole kilometres on the side that is ridden on in the %s', (biome, side) => {
+  const route = new Route({ ...createDemoRoute(), biome });
+  const ground = createGround(route);
+  const { signs } = planRoadside(route, ground);
+  expect(Math.sign(ridingLine(ground.biome.road))).toBe(side);
   const distances = signs.filter((s) => s.kind === 'distance');
   expect(distances.map((s) => s.text)).toEqual(['1 km', '2 km', '3 km']);
   for (const sign of distances) {
     const s = route.sample(sign.at);
     const right = (sign.x - s.east) * Math.cos(s.heading) + (sign.z + s.north) * Math.sin(s.heading);
-    expect(right).toBeCloseTo(clearances(ROAD_HALF_WIDTH).sign, 1);
+    expect(right).toBeCloseTo(side * clearances(ground.biome.road.halfWidth).sign, 1);
   }
 });
 

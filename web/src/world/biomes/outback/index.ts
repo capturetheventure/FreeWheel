@@ -21,7 +21,7 @@ export const outback: Biome = {
   },
   flora: { species: [DESERT_OAK, GHOST_GUM, MULGA, SALTBUSH, SPINIFEX], plant, turf },
   road: {
-    halfWidth: 3.4, wear: 0.7, cracks: 0.35, patches: 0.5, centreLine: 1, edgeLine: 1,
+    keeps: 'left', halfWidth: 3.4, wear: 0.7, cracks: 0.35, patches: 0.5, centreLine: 1, edgeLine: 1,
     gravel: [0x7e3512, 0xb05a24],
     earth: { dust: 0x8f4422, verge: [0x8a3910, 0xa94c17], chips: 0x6d4236, chipped: 0.45 },
   },

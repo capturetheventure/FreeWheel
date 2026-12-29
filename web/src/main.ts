@@ -35,8 +35,6 @@ import {
   type World,
 } from './world';
 
-/** Metres right of the centre line: the route is the road's middle, riders keep right. */
-const LANE_OFFSET = 1.7;
 /** From the point between the wheels to where each of them touches the road. */
 const HALF_WHEELBASE = 0.5;
 
@@ -229,6 +227,8 @@ async function main(): Promise<void> {
   /** Who moved the rider in the last frame, and how often they had been put somewhere by then. */
   let mover: RideState | RouteTest = ride;
   let relocations = ride.relocations;
+  /** Where on the road the rider was drawn last, metres right of its middle. */
+  let line = 0;
   /** What was drawn last: which road, and where on it. */
   let shown: { route: Route; at: number } | null = null;
   const there = emptySample();
@@ -279,14 +279,16 @@ async function main(): Promise<void> {
     const at = far ? shown!.at : moving.position;
     shown = { route, at };
     route.sample(at, road);
-    const front = current.roadHeight(at + HALF_WHEELBASE, LANE_OFFSET);
-    const rear = current.roadHeight(at - HALF_WHEELBASE, LANE_OFFSET);
+    const { ridingLine } = current;
+    const front = current.roadHeight(at + HALF_WHEELBASE, ridingLine);
+    const rear = current.roadHeight(at - HALF_WHEELBASE, ridingLine);
     position.set(
-      road.east + Math.cos(road.heading) * LANE_OFFSET,
+      road.east + Math.cos(road.heading) * ridingLine,
       road.elevation + (front + rear) / 2,
-      -road.north + Math.sin(road.heading) * LANE_OFFSET,
+      -road.north + Math.sin(road.heading) * ridingLine,
     );
-    const relocated = !far && (moving !== mover || moving.relocations !== relocations);
+    const relocated =
+      !far && (moving !== mover || moving.relocations !== relocations || ridingLine !== line);
     // Riders beside the middle of the road go farther round one side of a bend.
     const rolled = relocated ? Math.abs(moving.speed) * dt : position.distanceTo(previous);
     const travelled = moving.speed < 0 ? -rolled : rolled;
@@ -316,6 +318,7 @@ async function main(): Promise<void> {
     if (relocated) {
       mover = moving;
       relocations = moving.relocations;
+      line = ridingLine;
       chase.snap();
     }
     const orbit = testing ? test.camera : camera;

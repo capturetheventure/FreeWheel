@@ -9,7 +9,7 @@ import { DEFAULT_LOOK, type LookName } from './look/looks';
 import { Picture } from './look/picture';
 import { TIERS, type TierName } from './look/quality';
 import { createRoad } from './road';
-import { roadHeight } from './road/shape';
+import { ridingLine, roadHeight } from './road/shape';
 import { createSky, SKY_SLICES } from './sky';
 import { shorelineOf } from './shoreline';
 import { inSlices, slices, type Pause } from './slices';
@@ -200,6 +200,7 @@ async function build(
     groundHeight: sea ? (x, z) => Math.max(ground.height(x, z), sea.level) : ground.height,
     freeSight: trees.freeSight,
     roadHeight: (distance, across) => roadHeight(route, distance, across),
+    ridingLine: ridingLine(biome.road),
     isChipped: road.isChipped,
     ...(ground.land.shore && { shoreline: shorelineOf(route, ground.land.shore) }),
     update({ dt, riderPosition, cameraPosition }) {

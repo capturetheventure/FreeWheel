@@ -145,8 +145,10 @@ export interface Flora {
 
 /** How a road is built and kept. All of it can be changed without touching the shader. */
 export interface RoadStyle {
-  /** Half the paved width, metres. Riders keep 1.7 m right of the middle. */
+  /** Half the paved width, metres. Riders keep 1.7 m from the middle. */
   halfWidth: number;
+  /** The side that is ridden on, where the signs stand too; the right if not said otherwise. */
+  keeps?: 'left' | 'right';
   /** How old the surface looks: 0 all laid this year, 1 a mix of old and new, up to 1.5. */
   wear: number;
   /** How much of the surface is cracked: 0 none, 1 what goes with the wear, up to 2. */

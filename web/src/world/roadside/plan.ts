@@ -3,6 +3,7 @@ import { clearances, CLEAR, ROAD_CLEARANCE } from '../dimensions';
 import type { Barrier } from '../biomes/biome';
 import type { Ground } from '../ground';
 import { fbm } from '../noise';
+import { rideSide } from '../road/shape';
 import { atOnce } from '../slices';
 import type { Obstacles, PlantedTree } from '../plants/placement';
 import { onDeck, planDecks, type Deck } from './decks';
@@ -106,7 +107,7 @@ export interface RoadsideSite {
   nearBuilding(x: number, z: number, radius: number): boolean;
   /** Whether there is masonry there. */
   retained(at: number, side: number): boolean;
-  /** Puts it up at the right-hand edge of the road or a little further on. */
+  /** Puts it up at the edge of the road that is ridden on, or a little further on. */
   addSign(at: number, kind: Sign['kind'], text: string): void;
   /**
    * Puts up a building if there is room for it on open, fairly level ground.
@@ -259,7 +260,7 @@ export function* planRoadsideInSteps(route: Route, ground: Ground): Generator<vo
   const addSign = (at: number, kind: Sign['kind'], text: string) => {
     // Move along a little if the spot isn't free.
     for (let shift = 0; shift <= 32; shift += 8) {
-      const spot = beside(at + shift, clear.sign);
+      const spot = beside(at + shift, rideSide(ground.biome.road) * clear.sign);
       const taken =
         plan.chevrons.some((c) => Math.hypot(c.x - spot.x, c.z - spot.z) < 6) ||
         plan.signs.some((s) => Math.hypot(s.x - spot.x, s.z - spot.z) < 12);

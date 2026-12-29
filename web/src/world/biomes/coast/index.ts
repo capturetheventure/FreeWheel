@@ -31,7 +31,7 @@ export const coast: Biome = {
   },
   flora: { species: [HEATH, DWARF_PINE, SALTBUSH, WATTLE, SPINIFEX, ISLAND_PINE], spacing: [4.4, 6.5, 13], carpet: true, plant, turf },
   road: {
-    halfWidth: 3.3, wear: 0.6, cracks: 0.2, patches: 0.15, centreLine: 1, edgeLine: 1,
+    keeps: 'left', halfWidth: 3.3, wear: 0.6, cracks: 0.2, patches: 0.15, centreLine: 1, edgeLine: 1,
     gravel: [0x9a5a30, 0xc08a58],
     earth: { dust: 0xb08a66, verge: [0x98643c, 0xb98a5c], chips: 0xa09c96, chipped: 1 },
   },

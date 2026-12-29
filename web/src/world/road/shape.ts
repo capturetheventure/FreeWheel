@@ -1,5 +1,6 @@
 import { givesWay, onFirst } from '../../route/crossings';
 import { emptySample, type Route } from '../../route/route';
+import type { RoadStyle } from '../biomes/biome';
 import { ROAD_HALF_WIDTH, VERGE_DROP, VERGE_WIDTH } from '../dimensions';
 import { clamp, noise2, smoothstep } from '../noise';
 
@@ -13,7 +14,7 @@ import { clamp, noise2, smoothstep } from '../noise';
 const CAMBER = 0.025;
 /** Rounds the crown, so there's no ridge along the centre line. */
 const CROWN_ROUNDING = 0.5;
-/** Riders keep to this line, so it is where the surface meets the route's own height. */
+/** Riders keep this far from the middle, so it is where the surface meets the route's own height. */
 const RIDING_LINE = 1.7;
 /** Highest and lowest the settled ground gets, metres. */
 const SETTLED = 0.014;
@@ -22,6 +23,12 @@ const LEVEL_NEAR_START = 14;
 
 /** How far the asphalt stands above the gravel beside it. */
 export const EDGE_LIP = 0.035;
+
+/** 1 where riders keep right, -1 where they keep left. */
+export const rideSide = ({ keeps }: RoadStyle): 1 | -1 => (keeps === 'left' ? -1 : 1);
+
+/** Where riders are on the road, metres right of its middle. */
+export const ridingLine = (style: RoadStyle): number => rideSide(style) * RIDING_LINE;
 
 const crownAt = (across: number) => Math.hypot(across, CROWN_ROUNDING);
 
