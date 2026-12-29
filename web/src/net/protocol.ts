@@ -263,7 +263,6 @@ export interface EffortsState {
   lap_best_s: number | null;
 }
 
-/** A rider's fastest lap of a route. */
 /** An earlier ride on the route that can ride along as a ghost. */
 export interface GhostRide {
   ride_id: string;
@@ -297,6 +296,7 @@ export interface GhostLoaded {
   ghost: GhostTrackData | null;
 }
 
+/** A rider's fastest lap of a route. */
 export interface BestLap {
   route_id: string;
   profile_id: string;
