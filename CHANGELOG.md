@@ -3,8 +3,25 @@
 What a rider would notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.1.2 - 2026-12-29
 
+- Climbs and laps are timed: see your best time at the foot, how far ahead or behind you are on
+  the way, and new records at the top, in the summary and on the route's card. Rides from before
+  this version don't count.
+- Your best ride on a route rides along as a ghost, with the gap in seconds. Choose another
+  ride, or none, with **Ghost** (`G`) on the start screen. Rides from before this version can't
+  be ghosts.
+- Kangaroos live beside the road in the outback and on the coast: they graze, look up as you
+  come near and hop away. The one on the yellow road sign is the real sign's.
+- With a remote, *Steer Left* and *Steer Right* turn the camera while you ride: a little at each
+  press, or for as long as you hold the button. On other screens they move between the buttons,
+  as before. Reload a page that was open during the update, or it won't know these buttons.
+- Each route starts in the light of its picture. Under *Settings*, *Time of day*, that is **By
+  route**; any other choice holds for all routes. If you had chosen the afternoon before, choose
+  it once more.
+- The routes have new pictures, which show what is special about each.
+- The countryside has fresher colours by day and in the morning, and sunsets are calmer
+  everywhere.
 - In the outback and on the coast the rider keeps to the left, and the signs stand there too.
 - Rides on FreeWheel's own routes show up on a map in the region the landscape is like, such as
   the Red Centre, the coast near Esperance or the Dolomites, no longer in the Atlantic.

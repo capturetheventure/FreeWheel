@@ -1,6 +1,6 @@
 {
   "name": "freewheel-web",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "FreeWheel's 3D client in the browser",
   "license": "MIT",
   "author": { "name": "Sebastian (capturetheventure)" },
