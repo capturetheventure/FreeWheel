@@ -124,6 +124,9 @@ class RideLibrary:
         # The same for what records are made of.
         self._ridden: dict[str, tuple[tuple[int, int], bool, RiddenRoad | None]] = {}
         self._current: str | None = None
+        # What is known about it. Its file may be out of reach for a moment, or never have
+        # been written, and must not be replaced by one that has forgotten whose ride it is.
+        self._begun = _Details()
         self._finished: tuple[str, float] | None = None
 
     # ---- the ride in progress --------------------------------------------
@@ -141,23 +144,24 @@ class RideLibrary:
         """At the start rather than the end, so that a ride recovered after a
         crash still has its name."""
         self._current = ride_id
+        self._begun = _Details(
+            label=label,
+            profile_id=rider and rider.profile_id,
+            rider_name=rider and rider.name,
+            route_name=route and route.name,
+            route_id=route and route.id,
+            road=route and route.fingerprint,
+            simulated=simulated,
+            workout=workout,
+        )
         try:
-            details = _Details(
-                label=label,
-                profile_id=rider and rider.profile_id,
-                rider_name=rider and rider.name,
-                route_name=route and route.name,
-                route_id=route and route.id,
-                road=route and route.fingerprint,
-                simulated=simulated,
-                workout=workout,
-            )
-            self._write(ride_id, details)
+            self._write(ride_id, self._begun)
         except OSError as e:
             log.warning("ride_details_not_saved", ride=ride_id, error=str(e))
 
     def keep_efforts(self, ride_id: str, efforts: list[Effort]) -> None:
-        """All of the ride so far. Raises `OSError` if they can't be written."""
+        """All of the ride so far, which has to be the one in progress. Raises `OSError` if
+        they can't be written."""
         rounded = [
             replace(
                 effort,
@@ -168,7 +172,8 @@ class RideLibrary:
             )
             for effort in efforts
         ]
-        self._write(ride_id, self._read(ride_id).model_copy(update={"efforts": rounded}))
+        self._begun = self._begun.model_copy(update={"efforts": rounded})
+        self._write(ride_id, self._begun)
 
     def finish(self, ride_id: str, *, keep: bool, workout: WorkoutResultData | None = None) -> None:
         self._current = None
@@ -176,8 +181,7 @@ class RideLibrary:
         if keep:
             if workout is not None:
                 try:
-                    details = self._read(ride_id).model_copy(update={"workout": workout})
-                    self._write(ride_id, details)
+                    self._write(ride_id, self._begun.model_copy(update={"workout": workout}))
                 except OSError as e:
                     log.warning("ride_details_not_saved", ride=ride_id, error=str(e))
             return

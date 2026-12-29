@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 import websockets
@@ -110,6 +111,23 @@ class TestNextToTheRide:
         path.write_text(json.dumps(details | {"efforts": "none"}))
         assert library.ridden_roads(simulated=False) == []
         assert library.get(ride_id).route_name == "Hill"
+
+    def test_a_file_out_of_reach_during_the_ride_costs_nothing(self, library, hill, monkeypatch):
+        ride_id = save_ride(library.directory, START)
+
+        def refuse(self, *args) -> None:
+            raise PermissionError(13, "in use")
+
+        with monkeypatch.context() as broken:
+            broken.setattr(Path, "write_bytes", refuse)
+            library.begin(ride_id, "Tuesday", hill, rider=RideOwner("anna", "Anna"))
+        with monkeypatch.context() as broken:
+            broken.setattr(Path, "read_bytes", refuse)
+            library.keep_efforts(ride_id, [LAP])
+        library.finish(ride_id, keep=True)
+        [ridden] = library.ridden_roads(simulated=False)
+        assert (ridden.profile_id, ridden.efforts) == ("anna", (LAP,))
+        assert library.get(ride_id).label == "Tuesday"
 
     def test_a_name_given_later_changes_nothing(self, library, hill):
         ride_id = self.saved(library, hill, LAP)
