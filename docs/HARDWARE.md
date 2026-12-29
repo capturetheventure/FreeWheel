@@ -28,8 +28,8 @@ That is all. Since FreeWheel learned to tell trainers apart as described below, 
 has been ridden for five minutes, on gradients up to 6.6 % with gears and auto-pause. ERG,
 workouts and a lost connection haven't been tried on it again. The Thinkrider's ride was on a
 nearly level route: gradient, power and pairing again worked, and gears, ERG, a lost
-connection and whether it is flat after the ride weren't tried. Windows uses the same code on top of another Bluetooth system and
-hasn't been ridden on. If something else works for you, please
+connection and whether it is flat after the ride weren't tried. Windows uses the same code on
+top of another Bluetooth system and hasn't been ridden on. If something else works for you, please
 [say so](https://github.com/capturetheventure/FreeWheel/issues/new/choose).
 
 ## What should work
