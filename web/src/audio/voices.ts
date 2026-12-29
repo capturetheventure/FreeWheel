@@ -7,10 +7,10 @@ import { DRIFT_RATE, noise, NOISE_RATE, SHIFT_RATE, SHIFTS, type NoiseName } fro
  * numbers to turn if one of them is too much.
  */
 export const LOUDNESS = {
-  wind: 0.85,
+  wind: 0.33,
   /** The air rushing past, above the rumble. */
   rush: 0.3,
-  tyres: 0.55,
+  tyres: 0.46,
   /** What chip seal adds to them. */
   chips: 0.5,
   grit: 0.22,

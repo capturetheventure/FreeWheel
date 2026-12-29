@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { loudness, rideSound, type Motion, type RideSound } from './mapping';
+import { LOUDNESS } from './voices';
 
 const at = (kmh: number, cadenceRpm = 0, powerW = 0) =>
   rideSound({ speedMps: kmh / 3.6, cadenceRpm, powerW });
@@ -14,9 +15,10 @@ it('has more wind and more road the faster it goes, but less and less more', () 
     for (let i = 1; i < speeds.length; i++) expect(speeds[i]![key]).toBeGreaterThan(speeds[i - 1]![key]);
   }
   expect(at(60).wind).toBeCloseTo(1);
-  // At a touring pace the wind stays behind the tyres; downhill it doesn't.
-  expect(at(25).wind).toBeLessThan(at(25).tyres);
-  expect(at(80).wind).toBeGreaterThan(at(80).tyres);
+  // At a touring pace the wind stays behind the tyres, and a descent isn't much louder.
+  expect(LOUDNESS.wind * at(25).wind).toBeLessThan(LOUDNESS.tyres * at(25).tyres);
+  expect(at(45).wind / at(25).wind).toBeLessThan(1.5);
+  expect(at(80).wind / at(25).wind).toBeLessThan(1.7);
 });
 
 it('hears the chain with cadence and effort', () => {

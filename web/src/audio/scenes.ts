@@ -65,7 +65,9 @@ export const SCENES: Record<string, Scene> = {
     seconds: 24, at: (t) => ({ ...coast, shoreline: t > 8 && t < 16 ? { ...HEADLAND, side: -1 } : BEACH }),
   },
   'coasting-25-kmh': steady(8, riding(25)),
+  'coasting-45-kmh': steady(8, riding(45)),
   'coasting-60-kmh': steady(8, coasting),
+  'coasting-80-kmh': steady(8, riding(80)),
   'ramp-0-to-80-kmh': { seconds: 14, at: (t) => riding(Math.min(t / 12, 1) * 80) },
   'stops-pedalling-at-35-kmh': { seconds: 9, at: (t) => (t < 4.5 ? riding(35, 90, 220) : riding(35)) },
   'shifts': {

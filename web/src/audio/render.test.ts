@@ -147,11 +147,15 @@ describe.skipIf(!CHROME)('rendered by a browser', { timeout: 30_000 }, () => {
       ['riding-25-kmh-outback-chip-seal', -38, -30],
       ['climbing-9-kmh-300-w', -45, -36],
       ['coasting-25-kmh', -39, -31],
-      ['coasting-60-kmh', -31, -25],
+      ['coasting-60-kmh', -37, -31],
     ] as const) {
       expect(settled(name), name).toBeGreaterThan(low);
       expect(settled(name), name).toBeLessThan(high);
     }
+    // Descents last for minutes. Faster is louder, but never by much.
+    const speeds = [25, 45, 60, 80].map((kmh) => settled(`coasting-${kmh}-kmh`));
+    for (let i = 1; i < speeds.length; i++) expect(speeds[i]!).toBeGreaterThan(speeds[i - 1]!);
+    expect(speeds[3]! - speeds[0]!).toBeLessThan(6);
     for (const name of sounds.keys()) {
       if (!name.startsWith('ambience')) continue;
       expect(level(name, 4, 24), name).toBeLessThan(-42);

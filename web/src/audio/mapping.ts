@@ -56,17 +56,19 @@ export function rideSound({ speedMps, cadenceRpm, powerW, chipped = false }: Mot
   const cadence = within(cadenceRpm, TOP_RPM);
   const effort = Math.min(within(powerW, TOP_W) / 250, 1.6);
 
-  // Its pressure goes with the square of the speed. Ears get used to it, so the top is flattened.
-  const air = (speed / REFERENCE_MPS) ** 1.7;
+  // Real wind roars downhill: its pressure goes with the square of the speed. In a room, for minutes,
+  // that is only tiring, so above a touring pace it opens up but gets hardly any louder.
+  const air = (speed / REFERENCE_MPS) ** 2;
+  const road = (speed / REFERENCE_MPS) ** 0.8;
   const rolling = smoothstep(0.3, 2, speed);
   const turning = smoothstep(8, 45, cadence);
   const coasting = 1 - smoothstep(5, 25, cadence);
   return {
-    wind: (1.25 * air) / (1 + 0.25 * air),
-    windCutoff: 220 + 42 * speed,
-    windUnrest: 0.25 + 0.2 * Math.min(speed / REFERENCE_MPS, 1),
-    tyres: rolling * Math.min((speed / REFERENCE_MPS) ** 0.8, 1.3),
-    tyreTone: 260 + 28 * speed,
+    wind: (9 * air) / (1 + 8 * air),
+    windCutoff: 340 + 24 * speed,
+    windUnrest: 0.2 + 0.32 * Math.min(speed / REFERENCE_MPS, 1),
+    tyres: (rolling * 1.5 * road) / (1 + 0.5 * road),
+    tyreTone: 380 + 11 * speed,
     chips: chipped ? 1 : 0,
     chipsTone: 620 + 40 * speed,
     gritRate: Math.max(speed / 8.33, 0.05),
@@ -76,7 +78,7 @@ export function rideSound({ speedMps, cadenceRpm, powerW, chipped = false }: Mot
     strokeHz: Math.max(cadence / 30, 0.3),
     strokes: 0.15 + 0.2 * Math.min(effort, 1),
     // Going backward turns the cranks instead.
-    freehub: speedMps > 0 ? smoothstep(0.4, 1.5, speed) * coasting * (0.6 + 0.4 * Math.min(speed / REFERENCE_MPS, 1)) : 0,
+    freehub: speedMps > 0 ? smoothstep(0.4, 1.5, speed) * coasting * 0.75 : 0,
     tickHz: Math.max((speed / WHEEL_M) * RATCHET, 3),
   };
 }
