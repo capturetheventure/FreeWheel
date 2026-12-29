@@ -72,9 +72,13 @@ function App() {
   const closed = useModel((s) => s.closed);
   const connection = useModel((s) => s.connection.state);
   useShortcuts();
-  const { camera } = useContext(RouteTestContext);
-  // A panel has its own use for the arrow keys, and without a connection nobody hears that the remote lets go.
-  useEffect(() => camera.release(), [panel, testing, connection]);
+  const { test, camera } = useContext(RouteTestContext);
+  // A panel has its own use for the arrow keys.
+  useEffect(() => camera.release(), [panel, testing]);
+  // Without a connection nobody hears that the remote lets go.
+  useEffect(() => {
+    for (const each of [camera, test.camera]) each.release();
+  }, [connection]);
   useSteeringKept(panel !== null);
   const startScreen = useFocusKept(testing);
   if (closed) return <ClosedScreen />;
