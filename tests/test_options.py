@@ -10,10 +10,20 @@ import pytest
 import websockets
 
 from bridge import autopause, server
+from bridge.session import RideSession
+from bridge.state import FusedState
+from bridge.trainer import TrainerDriver
 from routes import DEMO_ROUTE_PATH, Route, load_route
 from sensors import sim
+from sensors.control import TrainerControl
 from sensors.sim import SimulatedRider
-from tests.test_server import _free_port, _msg, _next_of_type, _wait_until_listening
+from tests.test_server import (
+    _free_port,
+    _msg,
+    _next_of_type,
+    _wait_until_listening,
+    _workouts_desk,
+)
 
 
 @asynccontextmanager
@@ -144,6 +154,61 @@ async def test_only_those_who_want_it_are_paused(monkeypatch, tmp_path):
         await _finish(ws)
         await ws.send(_start(tom))
         await _next_of_type(ws, "telemetry.state", where=lambda d: d["auto_paused"])
+
+
+@pytest.mark.parametrize("workout", [None, "short-and-sharp"])
+async def test_downhill_only_a_workouts_target_wants_legs(monkeypatch, tmp_path, workout):
+    """The trainer holds a power both times."""
+    monkeypatch.setattr(sim, "CONNECT_S", 0)
+    monkeypatch.setattr(sim, "PERIOD_S", 0.05)
+    for name in ("STOP_S", "GO_S", "GRACE_S"):
+        monkeypatch.setattr(autopause, name, 0.2)
+    rider = _Lazy(seed=1, warmup_s=0)
+    async with bridge(tmp_path, rider=rider) as url, websockets.connect(url) as ws:
+        await _next_of_type(ws, "trainer.state", where=lambda d: d["controllable"])
+        await ws.send(_msg("workouts.select", {"workout_id": workout}))
+        await ws.send(_msg("control.set_resistance", {"mode": "sim", "gradient_pct": -5}))
+        await ws.send(
+            _msg("session.start", {"rider_mass_kg": 78.0, "bike_mass_kg": 8.5, "ftp_w": 200})
+        )
+        if workout is None:
+            await ws.send(_msg("control.set_resistance", {"mode": "erg", "erg_watts": 150}))
+        await _next_of_type(ws, "telemetry.state", where=lambda d: d["speed_mps"] > 2)
+        await _held(ws, rider)
+
+        rider.legs = False
+        await _next_of_type(ws, "telemetry.state", where=lambda d: d["power_w"] == 0)
+        if workout is None:
+            assert (await _a_moment(ws))["data"]["session_state"] == "riding"
+        else:
+            await _next_of_type(ws, "telemetry.state", where=lambda d: d["auto_paused"])
+
+
+async def test_a_workout_has_a_target_only_while_it_says_what_to_pedal(tmp_path):
+    state = FusedState()
+    session = RideSession(state, tmp_path)
+    trainer = TrainerDriver(state, TrainerControl(), ride=lambda: session.state)
+    desk = _workouts_desk(state, session, trainer)
+    assert not desk.has_target
+    await desk._select("endurance-hour")
+    assert not desk.has_target  # only chosen
+
+    desk.ride_started(200)
+    segments = desk._player.workout.segments
+    free = next(i for i, segment in enumerate(segments) if segment.start is None)
+    for i in range(free):
+        assert desk.has_target
+        desk._player.skip(i)
+    assert desk.running and not desk.has_target
+    desk._player.skip(free)
+    assert desk.has_target
+    desk._player.leave()
+    assert not desk.has_target
+
+    desk.ride_started(200)
+    for i in range(len(segments)):
+        desk._player.skip(i)
+    assert not desk.has_target  # through with it, but the ride goes on
 
 
 # Both keep reading: a client that doesn't can't say goodbye in time either.
