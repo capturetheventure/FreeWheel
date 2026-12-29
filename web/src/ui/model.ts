@@ -207,7 +207,7 @@ export class AppModel {
   private answerTimer: ReturnType<typeof setTimeout> | undefined;
   /** Asked for and not confirmed yet. */
   private asked: Resistance | null = null;
-  private readonly buttonListeners = new Set<(button: RemoteButton) => void>();
+  private readonly buttonListeners = new Set<(button: RemoteButton, pressed: boolean) => void>();
   /** The ride in progress, or the last one we saw. */
   private rideId: string | null = null;
   /** A ride whose end we missed and whose summary we are looking for. */
@@ -298,8 +298,8 @@ export class AppModel {
     return () => this.listeners.delete(listener);
   }
 
-  /** Called for every press on the remote that is meant for a screen. */
-  onButton(listener: (button: RemoteButton) => void): () => void {
+  /** Called for every press on the remote that is meant for a screen, and when one that steers is let go. */
+  onButton(listener: (button: RemoteButton, pressed: boolean) => void): () => void {
     this.buttonListeners.add(listener);
     return () => this.buttonListeners.delete(listener);
   }
@@ -903,7 +903,7 @@ export class AppModel {
       case 'app.state':
         return this.set({ app: message.data, closed: message.data.closing });
       case 'remote.button':
-        for (const listener of this.buttonListeners) listener(message.data.button);
+        for (const listener of this.buttonListeners) listener(message.data.button, message.data.pressed);
         return;
       case 'session.summary':
         this.summaryAt = this.now();

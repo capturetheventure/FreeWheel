@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BEHIND_RIDER, DISTANCE, LIFT, Orbit } from './orbit';
+import { BEHIND_RIDER, CLICK_S, DISTANCE, LIFT, Orbit } from './orbit';
 
 function run(orbit: Orbit, seconds: number, fps = 60): void {
   for (let i = 0; i < seconds * fps; i++) orbit.update(1 / fps);
@@ -64,6 +64,22 @@ describe('keys', () => {
     run(orbit, 1);
     expect(orbit.placement.yaw).toBeLessThan(-0.05);
     expect(orbit.placement.yaw).toBeGreaterThan(-0.3);
+  });
+
+  it('turn a good deal at each click of a remote, and as far as it is held', () => {
+    const turned = (heldS: number, fps = 60) => {
+      const orbit = new Orbit();
+      orbit.hold('right', true, CLICK_S);
+      if (heldS > 0) run(orbit, heldS, fps);
+      orbit.hold('right', false);
+      run(orbit, 1, fps);
+      return (orbit.placement.yaw * 180) / Math.PI;
+    };
+    for (const fps of [1, 5, 30, 120]) {
+      expect(turned(0, fps)).toBeGreaterThan(20);
+      expect(turned(0, fps)).toBeLessThan(32);
+    }
+    expect(turned(1)).toBeGreaterThan(80);
   });
 
   it('do nothing against each other', () => {

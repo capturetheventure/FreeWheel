@@ -75,7 +75,7 @@ button on screen is always the marked one, and while riding it first shows the b
 | `+`    | Shift Up             | Shift up     | Shift up |
 | `-`    | Shift Down           | Shift down   | Shift down |
 | `↑` `↓` | Up, Down            | Shift; in a free ride, the gradient | To the button above or below |
-| `←` `→` | Steer Left, Steer Right | Show the buttons and mark *Pause* | To the button on the left or right |
+| `←` `→` | Steer Left, Steer Right | Turn the camera: a little at each press, or for as long as you hold it | To the button on the left or right |
 | `A`    | Select               | The same. Only a second press pauses | Press the marked button |
 | `B`    | Back                 | Let the buttons fade again | Close; when paused, ride on |
 | `Y`    | Menu                 | Pause        | Close or resume; before a ride, devices |
@@ -105,7 +105,8 @@ buttons:
 | Pause/Resume | Pause, or ride on |
 | Resume | Ride on |
 | Change Mode | ERG on, at the latest target, or off |
-| Up, Down, Navigate Left, Navigate Right, Steer Left, Steer Right | Move the mark, see above |
+| Steer Left, Steer Right | While riding, and when looking around on a route: turn the camera. Elsewhere: move the mark |
+| Up, Down, Navigate Left, Navigate Right | Move the mark, see above |
 | Select, Back, Menu | See above |
 
 ### A whole ride without the mouse

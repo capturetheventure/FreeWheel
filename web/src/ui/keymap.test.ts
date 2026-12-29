@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { bindingFor, KEYS, keysOn, keyTable, type Action } from './keymap';
 import type { AppModel, AppState } from './model';
 import { nextBox, type Box } from './focus';
-import { arrowsTurnCamera, perform } from './perform';
+import { arrowsTurnCamera, perform, steeringTurnsCamera } from './perform';
 import { rest } from './rest';
 
 it('gives every key one job', () => {
@@ -92,6 +92,21 @@ it('turns the camera with the keys for left and right, unless a button is to be 
   // In a panel, always.
   expect(arrowsTurnCamera(state({ panel: 'settings' }), false, true)).toBe(false);
   expect(arrowsTurnCamera(state({ panel: 'stop' }), true, true)).toBe(false);
+});
+
+it('turns the camera with a remote that steers where there is a road to look at', () => {
+  const turns = (change: Partial<AppState>, marked = false) =>
+    steeringTurnsCamera(
+      { session: 'riding', panel: null, testing: false, connection: { state: 'connected' }, ...change } as AppState,
+      marked,
+    );
+  expect(turns({})).toBe(true);
+  expect(turns({ session: 'not_started', testing: true })).toBe(true);
+  // Between buttons it moves the mark: many remotes have nothing else for left and right.
+  expect(turns({}, true)).toBe(false);
+  for (const session of ['not_started', 'paused'] as const) expect(turns({ session })).toBe(false);
+  for (const panel of ['stop', 'settings'] as const) expect(turns({ panel })).toBe(false);
+  expect(turns({ session: 'not_started', testing: true, panel: 'settings' })).toBe(false);
 });
 
 it('goes back one step at a time, and never ends a ride', () => {

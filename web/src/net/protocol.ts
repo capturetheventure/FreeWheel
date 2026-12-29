@@ -154,7 +154,9 @@ export interface AppInfo {
 }
 
 /** The remote's buttons that mean something on a screen. The bridge does the rest itself. */
-export type RemoteButton = 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'menu';
+export type RemoteButton =
+  | 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'menu'
+  | 'steer_left' | 'steer_right';
 
 /** `free`: the rider follows the road. */
 export type SegmentKind = 'steady' | 'ramp' | 'free';
@@ -505,7 +507,8 @@ export type ServerMessage =
   | Envelope<'session.summary', SessionSummary>
   | Envelope<'trainer.state', TrainerState>
   | Envelope<'remote.state', RemoteState>
-  | Envelope<'remote.button', { button: RemoteButton }>
+  /** `pressed` is false when one that steers is let go. Of the others only the press is told. */
+  | Envelope<'remote.button', { button: RemoteButton; pressed: boolean }>
   | Envelope<'app.state', AppInfo>
   | Envelope<'rides.list', RidesList>
   | Envelope<'rides.updated', Ride>
@@ -889,7 +892,7 @@ const PARSERS: Record<ServerMessage['type'], (d: Json) => ServerMessage['data']>
   'remote.button': (d) => {
     const button = oneOf(REMOTE_BUTTONS, d.button);
     if (!button) throw new Malformed(`unknown button ${String(d.button)}`);
-    return { button };
+    return { button, pressed: d.pressed !== false };
   },
   'app.state': (d): AppInfo => ({
     version: str(d, 'version'),
@@ -1186,6 +1189,8 @@ const REMOTE_BUTTONS = [
   'select',
   'back',
   'menu',
+  'steer_left',
+  'steer_right',
 ] as const satisfies RemoteButton[];
 
 const DEVICE_ROLES = [

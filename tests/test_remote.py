@@ -24,6 +24,7 @@ from tests.test_server import _free_port, _msg, _next_of_type, _wait_until_liste
 
 UP, SELECT, PAUSE, RESUME, MODE = 0x10, 0x14, 0x33, 0x34, 0x38
 SHIFT_UP, SHIFT_DOWN = 0x01, 0x02
+STEER_LEFT, STEER_RIGHT = 0x18, 0x19
 
 
 class FakeBikeControl:
@@ -48,8 +49,11 @@ class FakeBikeControl:
 
     def click(self, button: int, times: int = 1) -> None:
         for _ in range(times):
-            self._writers[-1].write(bytes([1, button, 1]))
-            self._writers[-1].write(bytes([1, button, 0]))
+            self.press(button)
+            self.press(button, 0)
+
+    def press(self, button: int, state: int = 1) -> None:
+        self._writers[-1].write(bytes([1, button, state]))
 
 
 @pytest.fixture
@@ -148,6 +152,22 @@ async def test_screen_buttons_go_to_every_client(bike_control, ws):
             for client in (ws, other):
                 msg = await _next_of_type(client, "remote.button")
                 assert parse_any(msg).data.button == BUTTONS[id_]
+
+
+async def test_steering_says_when_it_is_let_go(bike_control, ws):
+    async def steered() -> tuple[str, bool]:
+        data = parse_any(await _next_of_type(ws, "remote.button")).data
+        return data.button, data.pressed
+
+    bike_control.press(STEER_LEFT)
+    assert await steered() == ("steer_left", True)
+    bike_control.press(STEER_LEFT, 0)
+    assert await steered() == ("steer_left", False)
+    # A remote that is gone holds nothing any more.
+    bike_control.press(STEER_RIGHT)
+    assert await steered() == ("steer_right", True)
+    await bike_control.stop()
+    assert await steered() == ("steer_right", False)
 
 
 async def test_comes_back_after_a_restart(bike_control, ws):

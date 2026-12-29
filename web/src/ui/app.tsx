@@ -4,13 +4,14 @@ import '@fontsource/barlow-semi-condensed/latin-ext-500.css';
 import '@fontsource/barlow-semi-condensed/latin-ext-600.css';
 import { render } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { CLICK_S, type Side } from '../camera/orbit';
 import type { TelemetrySource } from '../net/source';
 import type { LoadingState } from '../render/loading';
 import type { KitName } from '../rider/kit';
 import { forgetSteering, isMarked, isSteering } from './focus';
 import { bindingFor, type KeyBinding } from './keymap';
 import { AppModel } from './model';
-import { arrowsTurnCamera, perform } from './perform';
+import { arrowsTurnCamera, perform, steeringTurnsCamera } from './perform';
 import { ClosedScreen } from './screens/ClosedScreen';
 import { DevicesPanel } from './screens/DevicesPanel';
 import { GhostsPanel } from './screens/GhostsPanel';
@@ -69,10 +70,11 @@ function App() {
   const panel = useModel((s) => s.panel);
   const testing = useModel((s) => s.testing);
   const closed = useModel((s) => s.closed);
+  const connection = useModel((s) => s.connection.state);
   useShortcuts();
   const { camera } = useContext(RouteTestContext);
-  // A panel has its own use for the arrow keys.
-  useEffect(() => camera.release(), [panel, testing]);
+  // A panel has its own use for the arrow keys, and without a connection nobody hears that the remote lets go.
+  useEffect(() => camera.release(), [panel, testing, connection]);
   useSteeringKept(panel !== null);
   const startScreen = useFocusKept(testing);
   if (closed) return <ClosedScreen />;
@@ -180,9 +182,16 @@ function useShortcuts(): void {
       if (action === 'left' || action === 'right') camera.hold(action, false);
     };
     const release = () => camera.release();
-    const stopListening = model.onButton((button) => {
+    const steer = (side: Side, pressed: boolean) => {
+      if (!pressed) for (const each of [camera, test.camera]) each.hold(side, false);
+      else if (!steeringTurnsCamera(model.state, isMarked())) perform(model, side);
+      else (model.state.testing ? test.camera : camera).hold(side, true, CLICK_S);
+    };
+    const stopListening = model.onButton((button, pressed) => {
       // Of several windows, only one that can be seen should press its buttons.
-      if (document.visibilityState === 'visible') perform(model, button);
+      if (pressed && document.visibilityState !== 'visible') return;
+      if (button === 'steer_left' || button === 'steer_right') steer(button === 'steer_left' ? 'left' : 'right', pressed);
+      else perform(model, button);
     });
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('keyup', onKeyUp);

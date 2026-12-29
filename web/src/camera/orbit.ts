@@ -31,6 +31,8 @@ const TURN_SPEED = 1.6;
 const TURN_TAU = 0.12;
 /** However short the press, it turns for this long: a remote's press can be over before a frame is drawn. */
 const SHORTEST_PRESS_S = 0.1;
+/** For a remote that can only be clicked: about 25 degrees at a time. */
+export const CLICK_S = 0.28;
 const RESET_TAU = 0.18;
 /** Dragging across the shorter side of the window goes half way round. */
 const DRAG_TURN = Math.PI;
@@ -95,8 +97,9 @@ export class Orbit {
     this.resetting = false;
   }
 
-  hold(side: Side, on: boolean): void {
-    if (on && !this.held.has(side)) this.pressed[side] = SHORTEST_PRESS_S;
+  /** Turns at least for `atLeastS`, however soon it is let go. */
+  hold(side: Side, on: boolean, atLeastS = SHORTEST_PRESS_S): void {
+    if (on && !this.held.has(side)) this.pressed[side] = atLeastS;
     if (on) this.held.add(side);
     else this.held.delete(side);
   }
@@ -180,10 +183,11 @@ export class Orbit {
   }
 
   private turn(dt: number): void {
+    /** For how much of this frame. One that takes long must not make a short press a long one. */
     const turns = (side: Side) => {
-      const on = this.held.has(side) || this.pressed[side] > 0;
-      this.pressed[side] = Math.max(this.pressed[side] - dt, 0);
-      return Number(on);
+      const left = this.pressed[side];
+      this.pressed[side] = Math.max(left - dt, 0);
+      return this.held.has(side) || left > dt ? 1 : left > 0 ? left / dt : 0;
     };
     const wanted = turns('right') - turns('left');
     const way = this.grabbed ? 0 : wanted;

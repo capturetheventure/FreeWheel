@@ -394,12 +394,13 @@ it('starts from the latest target next time', () => {
 
 it('passes the remote’s buttons on until told not to', () => {
   const { model, emit } = setup();
-  const pressed: string[] = [];
-  const stop = model.onButton((button) => pressed.push(button));
-  emit('remote.button', { button: 'select' });
+  const heard: [string, boolean][] = [];
+  const stop = model.onButton((...what) => heard.push(what));
+  emit('remote.button', { button: 'select', pressed: true });
+  emit('remote.button', { button: 'steer_left', pressed: false });
   stop();
-  emit('remote.button', { button: 'back' });
-  expect(pressed).toEqual(['select']);
+  emit('remote.button', { button: 'back', pressed: true });
+  expect(heard).toEqual([['select', true], ['steer_left', false]]);
 });
 
 it('sets the gradient only in a free ride', () => {
@@ -758,7 +759,7 @@ describe('testing the route', () => {
     expect(model.state.panel).toBeNull();
     model.openSettings('picture');
     expect(model.state.panel).toBe('settings');
-    emit('remote.button', { button: 'up' });
+    emit('remote.button', { button: 'up', pressed: true });
     vi.advanceTimersByTime(20_000);
     expect(sent).toEqual([]);
 

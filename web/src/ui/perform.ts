@@ -12,13 +12,22 @@ const choosing = ({ state }: { state: Pick<AppState, 'panel' | 'session' | 'conn
  * between buttons. While riding they do unless a button is marked. Where there are
  * buttons to choose from, they do until up or down has moved the mark (`steering`).
  * That a screen marks its main button by itself doesn't count. Only for the keyboard:
- * the same buttons on a remote always move the mark.
+ * for a remote see `steeringTurnsCamera`.
  */
 export const arrowsTurnCamera = (
   state: Pick<AppState, 'panel' | 'session' | 'connection'>,
   steering: boolean,
   marked: boolean,
 ): boolean => state.panel === null && !(choosing({ state }) ? steering : marked);
+
+/**
+ * The same for a remote's buttons for steering. Many remotes have no others for left and
+ * right, so they move the mark wherever there are buttons to choose from.
+ */
+export const steeringTurnsCamera = (
+  state: Pick<AppState, 'panel' | 'session' | 'connection' | 'testing'>,
+  marked: boolean,
+): boolean => state.panel === null && !marked && (state.testing || !choosing({ state }));
 
 /** Not in place of a panel that is open: what was begun there would be lost. */
 function toggleKeys(model: AppModel): void {

@@ -358,10 +358,9 @@ def _remote_envelope(data: RemoteStateData) -> str:
     return RemoteStateMsg(type="remote.state", v=1, ts=_now_ms(), data=data).model_dump_json()
 
 
-def _remote_button_envelope(button: str) -> str:
-    return RemoteButtonMsg(
-        type="remote.button", v=1, ts=_now_ms(), data=RemoteButtonData(button=button)
-    ).model_dump_json()
+def _remote_button_envelope(button: str, pressed: bool = True) -> str:
+    data = RemoteButtonData(button=button, pressed=pressed)
+    return RemoteButtonMsg(type="remote.button", v=1, ts=_now_ms(), data=data).model_dump_json()
 
 
 def _error_envelope(code: ErrorCode, message: str, ref_type: str | None = None) -> str:
@@ -906,6 +905,7 @@ async def _run_bridge(
         link = RemoteLink(
             None if remote == "auto" else remote,
             on_button,
+            lambda button: broadcast(clients, _remote_button_envelope(button, pressed=False)),
         )
 
     def remote_state() -> RemoteStateData:

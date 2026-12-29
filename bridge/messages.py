@@ -436,7 +436,11 @@ class AppQuitData(_StrictModel):
 
 
 class RemoteButtonData(_StrictModel):
-    button: Literal["up", "down", "left", "right", "select", "back", "menu"]
+    button: Literal[
+        "up", "down", "left", "right", "select", "back", "menu", "steer_left", "steer_right"
+    ]
+    # False: let go. Only for the two that steer.
+    pressed: bool = True
 
 
 _JOINERS = "\u200c\u200d"

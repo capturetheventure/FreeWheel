@@ -57,11 +57,18 @@ class RemoteAddress:
 
 class RemoteLink:
     def __init__(
-        self, address: RemoteAddress | None, on_button: Callable[[obc.Button], None]
+        self,
+        address: RemoteAddress | None,
+        on_button: Callable[[obc.Button], None],
+        on_release: Callable[[obc.Button], None] = lambda _: None,
     ) -> None:
-        """`address` None: search this computer and the local network."""
+        """`address` None: search this computer and the local network. `on_release` is
+        called for the buttons in `openbikecontrol.HELD`, also if the connection ends
+        while one is held."""
         self._address = address
         self._on_button = on_button
+        self._on_release = on_release
+        self._held: set[obc.Button] = set()
         self._name: str | None = None  # None: not connected
 
     def snapshot(self) -> RemoteStateData:
@@ -113,20 +120,33 @@ class RemoteLink:
                 for message in obc.split_messages(chunk):
                     for button in obc.pressed(message):
                         self._press(button)
+                    for button in obc.released(message):
+                        self._release(button)
         except OSError as e:
             log.info("remote_connection_lost", error=str(e))
         finally:
             if self._name is not None:
                 log.info("remote_disconnected", name=name)
             self._name = None
+            for button in tuple(self._held):
+                self._release(button)
             writer.close()
 
     def _press(self, button: obc.Button) -> None:
         log.info("remote_button", button=button)
+        if button in obc.HELD:
+            self._held.add(button)
         try:
             self._on_button(button)
         except Exception:
             # One button that fails must not take the others with it.
+            log.exception("remote_button_failed", button=button)
+
+    def _release(self, button: obc.Button) -> None:
+        self._held.discard(button)
+        try:
+            self._on_release(button)
+        except Exception:
             log.exception("remote_button_failed", button=button)
 
 

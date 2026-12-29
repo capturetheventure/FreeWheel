@@ -9,7 +9,7 @@ import struct
 import pytest
 
 from bridge import mdns
-from bridge.openbikecontrol import BUTTONS, app_info, pressed, split_messages
+from bridge.openbikecontrol import BUTTONS, app_info, pressed, released, split_messages
 
 TYPE = "_openbikecontrol._tcp.local"
 
@@ -29,7 +29,9 @@ class TestMessages:
             (b"\x01\x01\x00", []),  # released
             (b"\x01\x01\x80", []),  # an analog position
             (b"\x01\x02\x01\x10\x01", ["easier", "up"]),
-            (b"\x01\x12\x01\x18\x01", ["left"]),  # two IDs for one press
+            (b"\x01\x12\x01\x18\x01", ["steer_left"]),  # two IDs for one press
+            (b"\x01\x13\x01", ["right"]),
+            (b"\x01\x18\x00", []),
             (b"\x01\x24\x01", []),  # screenshot: not ours
             (b"\x02\x55\x01", []),
             (b"", []),
@@ -37,6 +39,20 @@ class TestMessages:
     )
     def test_pressed(self, raw, expected):
         assert pressed(raw) == expected
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            (b"\x01\x18\x00", ["steer_left"]),
+            (b"\x01\x12\x00\x19\x00", ["steer_right"]),
+            (b"\x01\x18\x01", []),
+            (b"\x01\x01\x00", []),  # shifting is over when it is pressed
+            (b"\x02\x18\x00", []),
+            (b"", []),
+        ],
+    )
+    def test_released(self, raw, expected):
+        assert released(raw) == expected
 
     @pytest.mark.parametrize(
         "messages",

@@ -248,7 +248,9 @@ describe('parseServerMessage', () => {
   it('reads the remote and refuses buttons it does not have', () => {
     const state = { state: 'connected', name: 'BikeControl' };
     expect(parse('remote.state', state)).toMatchObject({ message: { data: state } });
-    expect(parse('remote.button', { button: 'back' }).ok).toBe(true);
+    // A bridge from before steering was told apart says nothing of letting go.
+    expect(parse('remote.button', { button: 'back' })).toMatchObject({ message: { data: { button: 'back', pressed: true } } });
+    expect(parse('remote.button', { button: 'steer_left', pressed: false })).toMatchObject({ message: { data: { pressed: false } } });
     expect(parse('remote.button', { button: 'eject' })).toMatchObject({ reason: 'malformed' });
   });
 

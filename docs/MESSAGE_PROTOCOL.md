@@ -1150,7 +1150,9 @@ Whether the bridge is connected to a handlebar remote, through the
 ### `remote.button` — B→C
 
 A button was pressed on the remote that only means something on a screen. Each
-press is one message; releases aren't reported.
+press is one message. Only `steer_left` and `steer_right` also say when they are let go,
+with `pressed: false`, even if the remote disappears meanwhile. A remote that can't be held
+sends both at once.
 
 ```jsonc
 {
@@ -1158,7 +1160,8 @@ press is one message; releases aren't reported.
   "v": 1,
   "ts": 1714982400000,
   "data": {
-    "button": "select"   // one of: up, down, left, right, select, back, menu
+    "button": "select",  // one of: up, down, left, right, select, back, menu, steer_left, steer_right
+    "pressed": true      // false: let go. Left out by older bridges: true
   }
 }
 ```

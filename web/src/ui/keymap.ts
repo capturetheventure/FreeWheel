@@ -3,7 +3,7 @@ import type { AppState } from './model';
 
 /** Everything that can be done without a mouse, by key or by remote. */
 export type Action =
-  | RemoteButton
+  | Exclude<RemoteButton, 'steer_left' | 'steer_right'>
   | 'harder'
   | 'easier'
   | 'pause'

@@ -30,7 +30,11 @@ _STATUS_LENGTH = 3
 Button = Literal[
     "harder", "easier", "pause", "resume", "mode",
     "up", "down", "left", "right", "select", "back", "menu",
+    "steer_left", "steer_right",
 ]  # fmt: skip
+
+# What goes on for as long as it is held. Of all others only the press counts.
+HELD: frozenset[Button] = frozenset({"steer_left", "steer_right"})
 
 # Every button we announce, which decides what BikeControl offers and sends.
 BUTTONS: dict[int, Button] = {
@@ -43,10 +47,10 @@ BUTTONS: dict[int, Button] = {
     0x14: "select",
     0x15: "back",
     0x16: "menu",
-    # There is nothing to steer, and a Zwift Click's left and right are set to
-    # steering by default. Without these they would do nothing.
-    0x18: "left",
-    0x19: "right",
+    # Nobody steers here: these turn the camera. A Zwift Click's left and right are
+    # set to them by default, so on a screen with buttons they do what left and right do.
+    0x18: "steer_left",
+    0x19: "steer_right",
     0x30: "harder",  # increase difficulty
     0x31: "easier",  # decrease difficulty
     # BikeControl's one button for both is called "Pause/Resume".
@@ -71,7 +75,17 @@ def pressed(message: bytes) -> list[Button]:
         return []
     pairs = zip(message[1::2], message[2::2], strict=False)
     names = [BUTTONS[id_] for id_, state in pairs if state == PRESSED and id_ in BUTTONS]
-    return list(dict.fromkeys(names))
+    # Steering does all that left and right do.
+    covered = {name.removeprefix("steer_") for name in names if name in HELD}
+    return [name for name in dict.fromkeys(names) if name not in covered]
+
+
+def released(message: bytes) -> list[Button]:
+    """Which of the buttons in `HELD` were let go."""
+    if not message or message[0] != BUTTON_STATE:
+        return []
+    pairs = zip(message[1::2], message[2::2], strict=False)
+    return [BUTTONS[id_] for id_, state in pairs if state == RELEASED and BUTTONS.get(id_) in HELD]
 
 
 def split_messages(chunk: bytes) -> list[bytes]:
