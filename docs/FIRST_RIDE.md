@@ -34,7 +34,7 @@ are buttons for the jobs it can do.
 
 | Device | Do | The app shows |
 | --- | --- | --- |
-| Trainer | Pedal to wake it. Press **Trainer** under its name | *Connected*, and **Power meter** says *Measured by the trainer* with your watts |
+| Trainer | Pedal to wake it. Press **Trainer** under its name | *Connected*, and **Power** says *Measured by the trainer* with your watts |
 | Heart rate strap | Wear it. Press **Heart rate** | *Connected*, and a plausible pulse |
 | Cadence sensor | Turn the crank to wake it. Press **Cadence** | Your rpm, and 0 within a few seconds of stopping |
 | Power meter | Turn the crank to wake it. Press **Power meter** | Your watts, in place of the trainer's |
@@ -120,7 +120,8 @@ power takes to reach the target: ten seconds are normal. Pausing makes it flat a
 
 **The file.** Import the ride's `.fit` from `~/FreeWheel/rides` into a service you use. Time,
 distance and averages match the summary, and it is marked as a virtual ride. On a map,
-FreeWheel's own routes are in the middle of the Atlantic, on purpose.
+FreeWheel's own routes lie in the region their landscape is like, such as the Dolomites or
+the coast near Esperance in Australia. The roads themselves are made up.
 
 Did it all work, or something not? [Tell us](https://github.com/capturetheventure/FreeWheel/issues/new/choose),
 with the trainer's model and firmware. Both help the next person with the same trainer.

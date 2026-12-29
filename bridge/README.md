@@ -288,8 +288,9 @@ its last resistance until it notices that nobody is connected.
 **The file** is a FIT activity: Strava, Garmin Connect and intervals.icu all
 import it, and unlike TCX it can say that a ride was virtual. On a route it is
 marked as a virtual activity, with the position and elevation of the GPX track;
-a free ride is marked as indoor cycling and has neither. A ride on the demo loop
-shows up in the middle of the Atlantic, where that loop was put on purpose.
+a free ride is marked as indoor cycling and has neither. The routes that ship with
+FreeWheel are made up, but lie in the region their landscape is like: *Saltbush
+Straight* in central Australia, *Larch Pass* in the Dolomites.
 
 The rules for commands that arrive at an odd moment are in the
 [protocol](../docs/MESSAGE_PROTOCOL.md#session--the-life-of-a-ride). They are

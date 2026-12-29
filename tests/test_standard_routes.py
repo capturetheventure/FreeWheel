@@ -66,6 +66,23 @@ def test_landscapes(route):
     assert route.biome == elsewhere.get(route.id, "countryside")
 
 
+def test_lies_where_its_landscape_is(route):
+    """Between south-west and north-east of the region, roughly."""
+    regions = {
+        "larch-pass": ((46.0, 11.0), (47.0, 13.0)),  # Dolomites
+        "saltbush-straight": ((-26.5, 130.0), (-23.0, 135.0)),  # Australia's Red Centre
+        "ember-dome": ((-26.5, 130.0), (-23.0, 135.0)),
+        "cuttlebone-coast": ((-34.5, 121.0), (-33.5, 123.0)),  # around Esperance
+        "lantern-head": ((-34.5, 121.0), (-33.5, 123.0)),
+    }
+    countryside = ((47.0, 3.0), (54.0, 11.0))  # western Europe
+    (south, west), (north, east) = regions.get(route.id, countryside)
+    for point in route.points[::50]:
+        lat, lon = route.lat_lon(route.at(point.distance_m))
+        assert south < lat < north
+        assert west < lon < east
+
+
 def test_closes(route):
     assert route.is_loop
     first, last = route.points[0], route.points[-1]

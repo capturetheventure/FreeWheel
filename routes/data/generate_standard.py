@@ -3,8 +3,9 @@
     uv run python routes/data/generate_standard.py
 
 The demo loop has a generator of its own, `generate_demo.py`. All of these are
-made up, and anchored in the Atlantic so that nobody mistakes them for real
-roads. The same code always writes the same files; a test compares the two.
+made up, and lie in the region their landscape is like, so that a ride shows up
+there on a map. The roads on that map are others: nobody can follow these. The
+same code always writes the same files; a test compares the two.
 
 A course is a plan and a height:
 
@@ -30,10 +31,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from itertools import accumulate, pairwise
-from math import atan2, cos, hypot, pi, radians, sin, tan
+from math import atan2, cos, hypot, pi, sin, tan
 from pathlib import Path
 
 from routes.gpx import Biome
+from routes.projection import unproject
 
 DATA = Path(__file__).parent
 
@@ -101,7 +103,7 @@ POLDER = Course(
     id="polder-ring",
     name="Polder Ring",
     description="Flat and fast: long straights and wide bends to hold a steady effort.",
-    origin=(45.0, -31.0),
+    origin=(52.55, 4.92),  # north of Amsterdam
     corners=[
         (0, 0, 200),
         (1500, 40, 260),
@@ -139,7 +141,7 @@ ROLLERS = Course(
     id="heather-hills",
     name="Heather Hills",
     description="One hill after another, none of them long. Carry your speed over the tops.",
-    origin=(45.0, -32.0),
+    origin=(53.15, 9.93),  # Lüneburg Heath
     corners=_ring(
         2000,
         [(2, 0.16, 0.4), (3, 0.13, 2.2), (5, 0.07, 1.0), (11, 0.045, 0.3), (19, 0.022, 2.0)],
@@ -190,7 +192,7 @@ WALLS = Course(
     id="three-walls",
     name="Three Walls",
     description="A short circuit with three steep ramps, up to 16 %, and little time between them.",
-    origin=(45.0, -33.0),
+    origin=(50.78, 3.66),  # Flemish Ardennes
     corners=[
         (0, 0, 60),
         (420, 10, 70),
@@ -240,7 +242,7 @@ PASS = Course(
     name="Larch Pass",
     description="A real mountain: 8 km up at a steady 7 to 8 %, hairpin after hairpin, "
     "and a long way down.",
-    origin=(45.0, -34.0),
+    origin=(46.36, 12.16),  # Dolomites
     corners=[
         (0, 0, 150),
         (900, -60, 300),
@@ -308,7 +310,7 @@ LONG_WAY = Course(
     name="The Long Way Round",
     description="Half a day in the saddle: quiet valleys, three proper climbs and open "
     "country between them.",
-    origin=(45.0, -35.0),
+    origin=(48.10, 8.00),  # Black Forest
     corners=_ring(
         6900,
         [
@@ -377,7 +379,7 @@ SALTBUSH = Course(
     name="Saltbush Straight",
     description="Straight on to the horizon: long, nearly level, and over crests that hide "
     "the road ahead.",
-    origin=(45.0, -36.0),
+    origin=(-25.20, 132.70),  # Red Centre
     corners=[
         (0, 0, 420),
         (5200, 160, 1500),
@@ -410,7 +412,7 @@ EMBER = Course(
     name="Ember Dome",
     description="Across the plain to a great dome of red rock, up onto its shoulder and all "
     "the way around it.",
-    origin=(45.0, -37.0),
+    origin=(-25.25, 131.30),  # Red Centre, east of Uluru
     corners=[
         (-900, 0, 300),
         (800, -120, 300),
@@ -460,7 +462,7 @@ CUTTLEBONE = Course(
     id="cuttlebone-coast",
     name="Cuttlebone Coast",
     description="Always beside the sea: down to one white bay after another, and over the headlands.",
-    origin=(45.0, -38.0),
+    origin=(-33.88, 121.75),  # west of Esperance
     corners=_ring(
         2450,
         [(2, 0.13, 0.9), (3, 0.1, 2.0), (5, 0.12, 0.4), (8, 0.05, 1.1), (13, 0.022, 0.7)],
@@ -484,7 +486,7 @@ LANTERN = Course(
     id="lantern-head",
     name="Lantern Head",
     description="Up and over a granite headland, with the sea on every side, and down to a beach.",
-    origin=(45.0, -39.0),
+    origin=(-34.00, 122.15),  # east of Esperance
     corners=_ring(880, [(2, 0.22, 0.6), (3, 0.1, 1.2), (5, 0.05, 0.3)], 70, 36),
     slopes=_crests(
         [(0.5, 0.4), (1.6, 6.6), (0.6, -2.6), (0.5, 2.4), (1.4, -7.0), (0.6, 2.8), (0.8, -2.4)]
@@ -631,11 +633,6 @@ def build(course: Course) -> tuple[list[tuple[float, float, float]], float, floa
 
 
 def gpx(course: Course, points: list[tuple[float, float, float]]) -> str:
-    lat0, lon0 = course.origin
-    # Good to a few centimetres over a kilometre; the loader measures the
-    # actual distances anyway.
-    m_per_deg_lat = 111_132.0
-    m_per_deg_lon = 111_412.8 * cos(radians(lat0)) - 93.5 * cos(3 * radians(lat0))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<gpx version="1.1" creator="FreeWheel" xmlns="http://www.topografix.com/GPX/1/1">',
@@ -649,7 +646,7 @@ def gpx(course: Course, points: list[tuple[float, float, float]]) -> str:
         lines.append(f"    <extensions>{tag}</extensions>")
     lines.append("    <trkseg>")
     for x, y, height in points:
-        lat, lon = lat0 + y / m_per_deg_lat, lon0 + x / m_per_deg_lon
+        lat, lon = unproject(x, y, course.origin)
         lines.append(
             f'      <trkpt lat="{lat:.6f}" lon="{lon:.6f}"><ele>{height:.2f}</ele></trkpt>'
         )

@@ -3,19 +3,21 @@
     uv run python routes/data/generate_demo.py
 
 The course is made up: hand-placed corners joined by a smooth curve, plus a
-list of slopes. It is anchored in the middle of the Atlantic so that nobody
-mistakes it for a real road. Edit the two tables below and run it again to
+list of slopes. It lies among the hills of South Limburg, which its landscape is
+like; the real roads there are others. Edit the two tables below and run it again to
 change the course.
 """
 
 from __future__ import annotations
 
 from itertools import pairwise
-from math import cos, dist, hypot, pi, radians
+from math import cos, dist, hypot, pi
 from pathlib import Path
 
+from routes.projection import unproject
+
 OUTPUT = Path(__file__).parent / "demo-loop.gpx"
-ORIGIN_LAT, ORIGIN_LON = 45.0, -30.0
+ORIGIN = (50.83, 5.90)  # latitude, longitude
 POINT_SPACING_M = 10.0
 
 # Corners in metres (x east, y north). The road passes through each of them
@@ -126,10 +128,6 @@ def gpx() -> str:
         slope = _slope((shares[i] + shares[i - 1]) / 2)
         elevation.append(elevation[-1] + slope / 100 * (distance[i] - distance[i - 1]))
 
-    # Good to a few centimetres over a kilometre; the loader measures the
-    # actual distances anyway.
-    m_per_deg_lat = 111_132.0
-    m_per_deg_lon = 111_412.8 * cos(radians(ORIGIN_LAT)) - 93.5 * cos(3 * radians(ORIGIN_LAT))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<gpx version="1.1" creator="FreeWheel" xmlns="http://www.topografix.com/GPX/1/1">',
@@ -140,8 +138,7 @@ def gpx() -> str:
         "    <trkseg>",
     ]
     for (x, y), ele, share in zip(points, elevation, shares, strict=True):
-        lat = ORIGIN_LAT + y / m_per_deg_lat
-        lon = ORIGIN_LON + x / m_per_deg_lon
+        lat, lon = unproject(x, y, ORIGIN)
         ele += START_ELEVATION_M - elevation[-1] * share
         lines.append(f'      <trkpt lat="{lat:.6f}" lon="{lon:.6f}"><ele>{ele:.2f}</ele></trkpt>')
     lines += ["    </trkseg>", "  </trk>", "</gpx>", ""]
