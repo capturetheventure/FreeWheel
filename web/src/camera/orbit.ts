@@ -97,9 +97,9 @@ export class Orbit {
     this.resetting = false;
   }
 
-  /** Turns at least for `atLeastS`, however soon it is let go. */
+  /** Turns at least for `atLeastS`, however soon it is let go. Quick presses add up. */
   hold(side: Side, on: boolean, atLeastS = SHORTEST_PRESS_S): void {
-    if (on && !this.held.has(side)) this.pressed[side] = atLeastS;
+    if (on && !this.held.has(side)) this.pressed[side] += atLeastS;
     if (on) this.held.add(side);
     else this.held.delete(side);
   }

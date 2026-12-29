@@ -82,6 +82,19 @@ describe('keys', () => {
     expect(turned(1)).toBeGreaterThan(80);
   });
 
+  it('turn once more for each click, however quickly they come', () => {
+    const turned = (clicks: number) => {
+      const orbit = new Orbit();
+      for (let i = 0; i < clicks; i++) {
+        orbit.hold('right', true, CLICK_S);
+        orbit.hold('right', false);
+      }
+      run(orbit, 3);
+      return orbit.placement.yaw;
+    };
+    expect(turned(3) / turned(1)).toBeCloseTo(3, 1);
+  });
+
   it('do nothing against each other', () => {
     const orbit = new Orbit();
     orbit.hold('right', true);
