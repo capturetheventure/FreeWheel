@@ -62,7 +62,14 @@ def test_a_first_ride(start, where):
             assert body == (page / name).read_bytes(), name
     assert b'<meta name="freewheel-app"' in get("/")[1]
     notices = get("/THIRD_PARTY_NOTICES.txt")[1].decode()
-    for part in ("Python 3.", "bleak", "pydantic_core", "libfuse", "three.js"):
+    for part in (
+        "Python 3.",
+        "bleak",
+        "pydantic_core",
+        "libfuse",
+        "three.js",
+        "Standards Australia",
+    ):
         assert part in notices
     # In Python's own source: its hashes, memory, decimals, regular expressions, TOML.
     for holder in ("HACL* Contributors", "Daan Leijen", "Stefan Krah", "Secret Labs", "Hukkinen"):

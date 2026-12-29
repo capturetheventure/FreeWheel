@@ -79,7 +79,8 @@ real Bluetooth adapter or a file manager does.
 
 `THIRD_PARTY_NOTICES.txt` is made at every build from what is really inside. The app shows it
 at `/THIRD_PARTY_NOTICES.txt`. Everything but libfuse is under licences that only ask for
-their text to go along. That includes the work of others inside Python's source: the notices
+their text to go along, or, for the kangaroo on the road signs, for its author, its source and
+what was changed to be named. That includes the work of others inside Python's source: the notices
 are taken from the very archive that the bundled Python was built from, and the build
 stops if they don't match it. Python's `_dbm` is taken out, because Berkeley DB in it asks for more
 and nothing uses it.
