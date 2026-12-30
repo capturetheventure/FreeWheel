@@ -112,7 +112,11 @@ while IFS= read -r -d '' file; do
 done < <(find "$python" -type f \( -name '*.so' -o -name '*.dylib' -o -path '*/bin/*' \) -print0)
 codesign --force --sign - "$app"
 codesign --verify --strict --deep "$app"
-if grep -rlF "$HOME/" "$app"; then
+# On GitHub the home folder says nothing: others built parts of this there, and theirs has the
+# same name.
+private=$HOME/
+[ -z "${GITHUB_ACTIONS:-}" ] || private=$PWD/
+if grep -rlF "$private" "$app"; then
   echo "These name a folder of the computer that built them"
   exit 1
 fi
