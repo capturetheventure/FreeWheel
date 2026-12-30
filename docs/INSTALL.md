@@ -16,8 +16,9 @@ One file with everything in it, for PCs with an Intel or AMD processor (x86-64).
 nothing else but a browser, Firefox or Chrome for example, and Bluetooth.
 
 > **It is young.** One person has ridden with FreeWheel on Linux: 35 km, on Ubuntu 26.04 and a
-> computer with a Ryzen 5 5500U, in Firefox. On another one with a Ryzen 2200 the app didn't
-> work, and we don't know yet why.
+> computer with a Ryzen 5 5500U, in Firefox. An old one with a Ryzen 2200 only drew the ride
+> once WebGPU was turned on in the browser, and then very slowly: see
+> [WebGPU on Linux](#webgpu-on-linux).
 >
 > Beyond that it is tested automatically on Ubuntu 22.04, 24.04 and 26.04, Debian 12 and
 > Fedora 44, with a simulated trainer and a stand-in for Linux's Bluetooth, shutdown and
@@ -84,6 +85,7 @@ Folders whose names start with a dot are hidden; `Ctrl+H` shows them.
 | Nothing happens, or a text editor or an archive program opens | It isn't allowed to run yet: step 2 above |
 | Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.2-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
 | It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
+| *FreeWheel could not start its 3D view* | The browser gives it neither WebGPU nor WebGL 2. Update the graphics driver or try another browser, then see [WebGPU on Linux](#webgpu-on-linux) |
 | There is no small window | It needs GTK 3, which comes with nearly every desktop (package `libgtk-3-0` or `gtk3`). FreeWheel works without it: quit it on the page |
 | *FreeWheel needs port 8765* | Another program uses it. Close that, or restart the computer |
 | The page says something about Bluetooth | It says what to do, and notices by itself when it is done. FreeWheel needs BlueZ 5.55 or newer, which all the systems above have |
@@ -91,6 +93,31 @@ Folders whose names start with a dot are hidden; `Ctrl+H` shows them.
 For a report, attach the log: `~/.local/state/freewheel/freewheel.log`. The page shows
 where it is, under **Devices**. It can contain the names and addresses of Bluetooth devices
 near you, the names of your routes and paths on your computer, so read it first.
+
+### WebGPU on Linux
+
+FreeWheel draws with **WebGPU** where the browser has it, and with the older **WebGL 2**
+everywhere else. On Linux it is mostly WebGL 2, because most browsers there still keep WebGPU
+turned off: at the end of 2026 Chrome has it on only with newer Intel graphics, and with NVIDIA
+on Wayland, and Firefox only in its Nightly version. That is fine: the 35 km above were ridden
+with WebGL 2.
+
+**If the ride is drawn, leave it as it is.** Only if the 3D view doesn't start at all, and a
+newer graphics driver and another browser don't help either, is WebGPU worth a try:
+
+- **Firefox**: open `about:config` and set `dom.webgpu.enabled` to `true`.
+- **Chrome, Chromium**: open `chrome://flags`, search for *WebGPU* and turn on *Unsafe WebGPU
+  Support*. Some graphics chips need more than that: see the
+  [list of what works where](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status).
+
+Then restart the browser. Browsers keep this off because it isn't finished there: it can be
+slow, draw wrongly or crash, and it applies to **every website** you open, with less
+protection than usual. Turn it off again if it doesn't help, or use a second browser just for
+FreeWheel. It doesn't make an old graphics chip faster either; for that, set **Graphics** to
+**Low** (`V`).
+
+To see which of the two is used, press `F12` and look in the console for
+`[freewheel] rendering with`.
 
 ## From the repository
 

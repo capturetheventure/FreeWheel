@@ -54,6 +54,7 @@ pictures of the routes are the app's own views of its worlds.
 - **A computer with Bluetooth** near the trainer: macOS, Windows 10 or newer, or Linux
   with BlueZ 5.55 or newer.
 - **A browser with WebGPU or WebGL 2**, so any recent one, and a reasonable graphics chip.
+  On Linux, WebGPU is mostly still turned off, and [can be finicky](docs/INSTALL.md#webgpu-on-linux).
 - [**uv**](https://docs.astral.sh/uv/), which also fetches Python if it is missing.
 - [**Node**](https://nodejs.org) 22.12 or newer, to build the page.
 
@@ -91,7 +92,7 @@ about routes, landscapes, riders and workouts in [docs/RIDING.md](docs/RIDING.md
 | Heart rate, cadence | A Google Pixel Watch and a CYCPLUS C3. Other sensors have only been simulated |
 | Remote | A Zwift Click, through BikeControl on the same Mac |
 | macOS | Ridden on, with Apple silicon and Safari |
-| Linux | One person has ridden 35 km on it, on Ubuntu 26.04 with a Ryzen 5 5500U. On a computer with a Ryzen 2200 the app didn't work. All automated tests run there, and those of the Linux app |
+| Linux | One person has ridden 35 km on it, on Ubuntu 26.04 with a Ryzen 5 5500U. On an old computer with a Ryzen 2200 it ran only with WebGPU turned on by hand, and very slowly: see [WebGPU on Linux](docs/INSTALL.md#webgpu-on-linux). All automated tests run there, and those of the Linux app |
 | Windows | All automated tests run there. **Nobody has ridden on it** |
 | Long rides, steep climbs | Not yet on a real trainer |
 | Your own GPX files | Only with tracks made in code, awkward ones among them. No real recording has been tried: see [what happens to yours](docs/RIDING.md#your-own-gpx-files) |
