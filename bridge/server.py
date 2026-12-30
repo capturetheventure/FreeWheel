@@ -624,6 +624,9 @@ def _finish_ride(
         "session_finished",
         duration_s=round(ride.summary.duration_s),
         distance_m=round(ride.summary.distance_m),
+        # Whether a short distance was a weak ride or a fault, also when it isn't kept.
+        avg_power_w=round(ride.summary.avg_power_w),
+        max_power_w=round(ride.summary.max_power_w),
         file=str(ride.path) if ride.path is not None else None,
         save=save,
     )
