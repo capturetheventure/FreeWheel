@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import threading
 from collections.abc import Callable
 from contextlib import suppress
@@ -45,6 +46,7 @@ class MacWindow(AppWindow):
         os.set_blocking(said_to, False)
 
     async def run(self, heard: Callable[[str], None]) -> None:
+        self._keep_others_out()
         loop = asyncio.get_running_loop()
         lines = asyncio.StreamReader()
         # A copy, because the end of `run` closes it.
@@ -70,6 +72,15 @@ class MacWindow(AppWindow):
 
     def _send(self, view: WindowView) -> None:
         self._write(view.line())
+
+    def _keep_others_out(self) -> None:
+        """What anything else here prints would get between the lines, and spoil one. From now
+        on it goes where errors go. Not from the start: `--help` is for the terminal."""
+        with self._lock:
+            if self._said_to == 1:
+                sys.stdout.flush()
+                self._said_to = os.dup(1)
+                os.dup2(2, 1)
 
     def _write(self, line: bytes) -> bool:
         with self._lock:

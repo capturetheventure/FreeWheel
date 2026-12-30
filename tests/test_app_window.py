@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -583,6 +584,37 @@ class TestMac:
             pipes.window.show(WindowView(f"{n} " + "x" * 5000))
         assert time.monotonic() - began < 1
         assert pipes.window.tell("Too late", "for a dialog") is False
+
+    def test_what_others_print_spoils_no_line(self):
+        script = """
+import asyncio, os
+from bridge.app_window import WindowView
+from bridge.window_mac import MacWindow
+
+async def main():
+    window = MacWindow()
+    window.show(WindowView("before"))
+    task = asyncio.create_task(window.run(print))
+    await asyncio.sleep(0.1)
+    print("a library", end="", flush=True)
+    os.write(1, b"and another")
+    window.show(WindowView("after"))
+    task.cancel()
+
+asyncio.run(main())
+"""
+        # With an open input: its end is that of the app.
+        process = subprocess.Popen(
+            [sys.executable, "-c", script],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        with process:
+            said, errors = process.stdout.read(), process.stderr.read()
+        assert [json.loads(line)["text"] for line in said.splitlines()] == ["before", "after"]
+        assert b"a library" in errors
+        assert b"and another" in errors
 
     def test_a_dialog_is_shown_by_the_app(self, pipes, monkeypatch):
         monkeypatch.setattr(desktop.sys, "platform", "darwin")
