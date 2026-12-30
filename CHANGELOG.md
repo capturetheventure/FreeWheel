@@ -3,7 +3,7 @@
 What a rider would notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 0.1.3 - 2026-12-30
 
 - Churches have a clock, bells, arched windows and a yard with a low wall, and come in three
   kinds, one with an onion dome. No two barns are alike any more: timber framing, a hayloft, a
@@ -19,7 +19,7 @@ What a rider would notice, newest first. The format follows
 - An app for Macs with Apple silicon: download it, drag it into Applications and open it, without
   a terminal. macOS warns about it the first time, as Apple hasn't checked it;
   [how to open it](https://github.com/capturetheventure/FreeWheel/blob/main/docs/INSTALL.md#the-mac-app).
-  Nobody has ridden with it yet.
+  One ride so far, of 15 minutes, went well.
 - The easiest gears are much easier: in gear 1 a climb of 12 % takes a third of what it did, and
   the old first gear is about gear 4 now. There are still 24, rides still start in gear 12, and
   from there upwards nothing has changed.

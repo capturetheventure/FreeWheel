@@ -165,7 +165,7 @@ Folders whose names start with a dot are hidden; `Ctrl+H` shows them.
 | | |
 | --- | --- |
 | Nothing happens, or a text editor or an archive program opens | It isn't allowed to run yet: step 2 above |
-| Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.2-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
+| Still nothing happens | The system may lack FUSE, with which the file opens itself. In a terminal, in the folder with the file: `./FreeWheel-0.1.3-x86_64.AppImage --appimage-extract-and-run`. If that works, installing the package `fuse3` makes the double click work |
 | It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
 | *FreeWheel could not start its 3D view* | The browser gives it neither WebGPU nor WebGL 2. Update the graphics driver or try another browser, then see [WebGPU on Linux](#webgpu-on-linux) |
 | There is no small window | It needs GTK 3, which comes with nearly every desktop (package `libgtk-3-0` or `gtk3`). FreeWheel works without it: quit it on the page |

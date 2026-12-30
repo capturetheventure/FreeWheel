@@ -9,7 +9,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "freewheel"
-version = "0.1.2"
+version = "0.1.3"
 description = "Indoor cycling in the browser: a Bluetooth smart trainer, a 3D world, rides saved as FIT files."
 readme = "README.md"
 requires-python = ">=3.11"
