@@ -107,14 +107,16 @@ newer graphics driver and another browser don't help either, is WebGPU worth a t
 
 - **Firefox**: open `about:config` and set `dom.webgpu.enabled` to `true`.
 - **Chrome, Chromium**: open `chrome://flags`, search for *WebGPU* and turn on *Unsafe WebGPU
-  Support*. Some graphics chips need more than that: see the
-  [list of what works where](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status).
+  Support*. On Linux that alone is often not enough, with AMD graphics for example: the
+  [list of what works where](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status)
+  has the options to start the browser with.
 
 Then restart the browser. Browsers keep this off because it isn't finished there: it can be
 slow, draw wrongly or crash, and it applies to **every website** you open, with less
 protection than usual. Turn it off again if it doesn't help, or use a second browser just for
-FreeWheel. It doesn't make an old graphics chip faster either; for that, set **Graphics** to
-**Low** (`V`).
+FreeWheel. It doesn't make an old graphics chip faster either. For that, set **Graphics** to **Low** in the
+settings (`V`) yourself: where the picture is very slow, **Automatic** takes minutes to get
+there, or never does.
 
 To see which of the two is used, press `F12` and look in the console for
 `[freewheel] rendering with`.
