@@ -60,7 +60,7 @@ time. Close the panel with `Esc`.
 6. Press `S`, then **Save ride**. The trainer goes flat, and the summary shows the figures
    and the folder. **Download FIT** gives you a copy for other services.
 
-When you are done, press `Ctrl+C` in the terminal. The trainer is let go.
+When you are done, press `Ctrl+C` in the terminal, or quit the app. The trainer is let go.
 
 [RIDING.md](RIDING.md) has the rest: routes, landscapes, workouts, riders.
 
@@ -141,7 +141,7 @@ A `disconnected` or `connect_failed` is expected where you switched a device off
 
 | What went wrong | What to do or look at |
 | --- | --- |
-| Nothing is found when searching | Is Bluetooth on, and [may the terminal use it](INSTALL.md#what-your-system-may-ask)? Is another app connected to the trainer? Pedal, so that it wakes up |
+| Nothing is found when searching | Is Bluetooth on, and [may FreeWheel or the terminal use it](INSTALL.md#what-your-system-may-ask)? Is another app connected to the trainer? Pedal, so that it wakes up |
 | A device is found but doesn't connect | The message under its name, and `connect_failed` in the log |
 | A device is found without the button for its job | It doesn't offer a standard FreeWheel knows. Report its name and the buttons it has |
 | Connected, but no figures, or they stop | **Press to remove**, then choose it again |

@@ -74,7 +74,8 @@ To remove it, drag it to the Trash. These stay until you delete them:
 | `~/Library/Logs/FreeWheel` | The log |
 
 They are the same places as those of a FreeWheel from the repository, so you can change from one
-to the other. Only one of them can run at a time.
+to the other. Only one of them can run at a time: if the other one runs already, the app
+shows its page and ends.
 
 ### If it doesn't start, or finds nothing
 
@@ -85,7 +86,7 @@ to the other. Only one of them can run at a time.
 | It isn't allowed to use Bluetooth | *System Settings → Privacy & Security → Bluetooth*: turn FreeWheel on, then quit it and open it again |
 | The remote isn't found | The same, under *Local Network* |
 | It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
-| *FreeWheel needs port 8765* | Another program uses it, perhaps a FreeWheel in a terminal. Close that, or restart the Mac |
+| *FreeWheel needs port 8765* | Another program uses it, perhaps a bridge in the Terminal that was started [for a link](#from-a-link). Close that, or restart the Mac |
 
 For a report, attach the log: in the Finder, **Go → Go to Folder**, `~/Library/Logs/FreeWheel`.
 It can contain the names of Bluetooth devices near you, the names of your routes and paths on
@@ -254,7 +255,7 @@ stay as they are.
 
 ### What your system may ask
 
-- **macOS** asks whether the terminal may use **Bluetooth**: allow it. If you missed the
+- **macOS** asks whether the terminal, or the FreeWheel app, may use **Bluetooth**: allow it. If you missed the
   question: *System Settings → Privacy & Security → Bluetooth*. It may also ask about
   devices in the **local network**, which is only for shifting with a
   [Zwift remote](BIKECONTROL.md).
