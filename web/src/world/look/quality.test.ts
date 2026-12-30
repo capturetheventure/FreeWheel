@@ -102,6 +102,13 @@ describe('automatic quality', () => {
     expect(machine.changes.map(({ tier }) => tier)).toEqual(['medium', 'low']);
   });
 
+  it.each([15, 17, 19, 22])('does not take a slow loading for a slow display, at %d fps', (fps) => {
+    const governor = new QualityGovernor();
+    for (let i = 0; i < 60; i++) governor.idle(0.1);
+    for (let i = 0; i < 20 * fps; i++) governor.frame(1 / fps);
+    expect(governor.tier).not.toBe('high');
+  });
+
   it('stays there when even that gains nothing', () => {
     const machine = new Machine(HZ60);
     machine.ride(600, same(0.3));

@@ -45,9 +45,9 @@ const WAIT_GROWTH = 4;
 
 /**
  * Chooses the tier by how the frames come. Down after about six seconds of
- * slow ones, however few those are. Up again after a minute of good ones: there is no telling whether a
- * better tier would keep up, only trying. A failed try costs three seconds, and
- * they get rare quickly: at most four in a ride of over an hour.
+ * slow ones, however few those are. Up again after a minute of good ones: there is
+ * no telling whether a better tier would keep up, only trying. A failed try costs
+ * a few seconds, and they get rare quickly: at most four in a ride of over an hour.
  *
  * Frames can also be far apart because the display shows no more of them. That
  * is learned from frames without any drawing. If such a limit comes later, as
@@ -76,8 +76,10 @@ export class QualityGovernor {
     this.idleTimes.push(dt);
     if (this.idleTimes.length < IDLE_FRAMES) return;
     // Work on the page delays some of them, but hardly all.
-    this.pace = Math.min(quantile(this.idleTimes, 0.1), SLOWEST_DISPLAY);
+    const pace = quantile(this.idleTimes, 0.1);
     this.idleTimes = [];
+    // Slower than any display: that was the work, and says nothing about this one.
+    if (pace <= SLOWEST_DISPLAY) this.pace = pace;
   }
 
   /** The same for a frame that was drawn. True when the tier changed. */
