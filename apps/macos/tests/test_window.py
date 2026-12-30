@@ -26,8 +26,9 @@ def shoot(app, name: str) -> None:
 
 @pytest.mark.parametrize("way", ["close", "quit", "press Quit"])
 def test_ways_to_quit(app, way):
-    assert app.shows("is running") == RUNS
-    shoot(app, "1-alone")
+    said = app.shows("is running")
+    shoot(app, "1-alone")  # first, so that there is a picture of what is wrong
+    assert said == RUNS
     app.do(way)
     assert app.ended() == 0
     assert app.told == ""
@@ -39,8 +40,9 @@ def test_asks_about_a_ride(app, port, way):
         page.ride(2)
         app.shows("A ride is on")
         app.do(way)
-        assert app.shows("Save it and quit?").endswith("| Save ride and quit | Keep riding")
+        asks = app.shows("Save it and quit?")
         shoot(app, "2-asks-about-the-ride")
+        assert asks == "A ride is on. Save it and quit? | Save ride and quit | Keep riding"
         assert app.do("return") == "done"  # the safe answer
         app.shows("FreeWheel is running. A ride is on.")
         app.do(way)
