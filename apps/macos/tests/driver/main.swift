@@ -3,16 +3,14 @@
 // no permission to control the computer, which a stranger's Mac wouldn't give them.
 import AppKit
 
-/// Each one once: on macOS 15 a row of buttons lists the same ones twice.
 func buttons(in view: NSView?) -> [NSButton] {
     guard let view else { return [] }
-    var seen = Set<ObjectIdentifier>()
     return view.subviews.flatMap { ($0 as? NSButton).map { [$0] } ?? buttons(in: $0) }
-        .filter { seen.insert(ObjectIdentifier($0)).inserted }
 }
 
+/// Without the names of buttons: on macOS 15 those are text fields too.
 func texts(in view: NSView?) -> [String] {
-    guard let view else { return [] }
+    guard let view, !(view is NSButton) else { return [] }
     return view.subviews.flatMap { ($0 as? NSTextField).map { [$0.stringValue] } ?? texts(in: $0) }
 }
 
