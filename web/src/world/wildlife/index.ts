@@ -8,14 +8,12 @@ import { FAR, growingKangaroo, modelled, NEAR } from './body';
 import { createCoatMaterial, createShadowMaterial, Herd, type Sunshine } from './coatMaterial';
 import type { Mob } from './mobs';
 import { Kangaroo } from './roo';
+import { SHOWN, sizeAt } from './sight';
 
 export { createGrazers } from './grazers';
 export { planHerds } from './herds';
 export { createPads, planMobs } from './mobs';
 
-/** From so far on they are smaller than a few pixels: they shrink to nothing up to there. */
-const SHOWN = 520;
-const SHRINKS_FROM = 430;
 /** Mobs that can be there at a time, with up to six in each. */
 const MOBS = 4;
 const MOST = MOBS * 6;
@@ -116,7 +114,7 @@ function buildKangaroos(ground: Ground, terrain: Terrain, mobs: readonly Mob[], 
       const near: { herd: Shown; distance: number }[] = [];
       for (const herd of herds) {
         const distance = Math.hypot(herd.mob.x - rider.x, herd.mob.z - rider.z);
-        const inSight = distance < SHOWN + 100;
+        const inSight = distance < SHOWN.high + 100;
         // Out of sight, or after a jump, they are simply where they belong.
         if (inSight ? jumped || !herd.shown : herd.shown) for (const roo of herd.roos) roo.reset();
         herd.shown = inSight;
@@ -141,9 +139,10 @@ function buildKangaroos(ground: Ground, terrain: Terrain, mobs: readonly Mob[], 
         for (const roo of roos) {
           const own = slot++;
           const distance = Math.hypot(roo.x - eye.x, roo.z - eye.z);
-          if (distance > SHOWN) continue;
+          const left = sizeAt(distance, tier);
+          if (left === 0) continue;
           roo.write(herd, own, originX, originZ, rest);
-          if (distance > SHRINKS_FROM) herd.shrink(own, (SHOWN - distance) / (SHOWN - SHRINKS_FROM));
+          if (left < 1) herd.shrink(own, left);
           (distance < FINE[tier] ? lists.fine : lists.plain).add(own);
           if (distance < SHADOWS) lists.shadows.add(own);
         }

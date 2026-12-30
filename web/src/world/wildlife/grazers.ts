@@ -9,10 +9,8 @@ import type { WorldTextures } from '../textures';
 import { BEASTS, bodyOf, writeHold, type Beast, type BeastName, type Hold } from './beasts';
 import { createCoatMaterial, createShadowMaterial, Herd, type Sunshine } from './coatMaterial';
 import type { Animal, GrazingHerd } from './herds';
+import { SHOWN, sizeAt } from './sight';
 
-/** Up to where they are drawn, metres, and from where on they shrink. */
-const SHOWN = 520;
-const SHRINKS_FROM = 440;
 /** Of one kind at a time. */
 const MOST = 44;
 const FINE: Record<TierName, number> = { high: 45, medium: 32, low: 16 };
@@ -211,15 +209,16 @@ function createKind(name: BeastName, coat: Coat, own: readonly GrazingHerd[], ne
       for (const list of all) list.begin();
       let slot = 0;
       for (const group of groups) {
-        if (Math.hypot(group.x - eye.x, group.z - eye.z) > SHOWN + 30) continue;
+        if (Math.hypot(group.x - eye.x, group.z - eye.z) > SHOWN[tier] + 30) continue;
         for (const grazer of group.grazers) {
           if (slot >= MOST) break;
           const distance = Math.hypot(grazer.home.x - eye.x, grazer.home.z - eye.z);
-          if (distance > SHOWN) continue;
+          const left = sizeAt(distance, tier);
+          if (left === 0) continue;
           if (reground) grazer.regrounded();
           grazer.update(dt, rider, heightAt);
           grazer.write(herd, slot, originX, originZ);
-          if (distance > SHRINKS_FROM) herd.shrink(slot, (SHOWN - distance) / (SHOWN - SHRINKS_FROM));
+          if (left < 1) herd.shrink(slot, left);
           (distance < FINE[tier] ? lists.fine : lists.plain).add(slot);
           if (distance < SHADOWS[tier]) lists.shadows.add(slot);
           slot++;
