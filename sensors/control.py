@@ -554,6 +554,9 @@ class TrainerControl:
             case code if code in _TARGET_CHANGED and self._in_control:
                 if ours:
                     self._echoes.setdefault(code, status.value)
+                    if code == fc.StatusCode.TARGET_POWER_CHANGED:
+                        # Believed whatever it says. If it isn't what was sent, this tells.
+                        log.info("trainer_echoed_power", watts=status.value)
                 elif not self._is_ours(status):
                     self._overruled(status)
 
