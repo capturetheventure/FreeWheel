@@ -1,7 +1,8 @@
 """The small window that belongs to the app: that it runs, *Open* and *Quit*.
 
 It is a program of its own (`bridge.window_gtk` on Linux), which the app starts and
-talks to through its input and output. So nothing it does can reach a ride: it may
+talks to through its input and output (on macOS it is the other way round, see
+`bridge.window_mac`). So nothing it does can reach a ride: it may
 freeze, crash, be killed, or not come up at all, and the app goes on as if there had
 never been one. Nothing here waits for it.
 

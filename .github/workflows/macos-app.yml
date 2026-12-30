@@ -1,0 +1,73 @@
+# Builds the Mac app, tries it out from its disk image, and keeps the file here as an
+# artifact. By hand, or as a part of a release (release.yml).
+name: Mac app
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# As a part of a release, `github.workflow` is the release's name.
+concurrency:
+  group: macos-app-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-app:
+    name: Build and try
+    # The oldest one with Apple silicon that GitHub has. A newer one is tried on by hand.
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.11.9"
+          python-version: "3.12"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22.21.1"
+
+      - name: The page
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+      - name: The app
+        run: apps/macos/build.sh
+      - name: Install what the tests need
+        run: uv sync --locked --extra dev
+
+      # Each of these runs whatever became of the others, to see all at once.
+      - name: What is in it
+        if: ${{ !cancelled() }}
+        run: uv run pytest -v apps/macos/tests/test_package.py
+      - name: From start to end
+        if: ${{ !cancelled() }}
+        run: uv run pytest -v -rA apps/macos/tests/test_app.py
+      - name: Its window
+        if: ${{ !cancelled() }}
+        run: uv run pytest -v apps/macos/tests/test_window.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: FreeWheel-macos
+          path: build/macos-app/out/
+          if-no-files-found: error
+          overwrite: true # by a second attempt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: about-the-mac-app
+          overwrite: true
+          path: |
+            build/macos-app/screenshots/
+            build/macos-app/licences.txt
+            build/macos-app/disk/FreeWheel.app/Contents/Resources/THIRD_PARTY_NOTICES.txt

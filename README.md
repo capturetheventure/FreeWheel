@@ -60,7 +60,8 @@ pictures of the routes are the app's own views of its worlds.
 
 ## Quick start
 
-**On Linux** there is an app: one file to download and open, without any of the below. See
+**On a Mac** with Apple silicon and **on Linux** there is an app to download and open, without
+any of the below. See [the Mac app](docs/INSTALL.md#the-mac-app) and
 [the Linux app](docs/INSTALL.md#the-linux-app).
 
 ```bash
@@ -91,7 +92,7 @@ about routes, landscapes, riders and workouts in [docs/RIDING.md](docs/RIDING.md
 | Trainer | Two. A Thinkrider X2 Max, on 35 km without gears or ERG. A Van Rysel D500V2, on two short rides; with this version: gradient up to 6.6 %, gears and auto-pause. ERG worked with an earlier one and hasn't been ridden since. Others that speak FTMS should work, but nobody has tried: see [which hardware works](docs/HARDWARE.md) |
 | Heart rate, cadence | A Google Pixel Watch and a CYCPLUS C3. Other sensors have only been simulated |
 | Remote | A Zwift Click, through BikeControl on the same Mac |
-| macOS | Ridden on, with Apple silicon and Safari |
+| macOS | Ridden on, with Apple silicon and Safari, started from the repository. The Mac app has only been tried with the simulated rider, on macOS 26 |
 | Linux | One person has ridden 35 km on it, on Ubuntu 26.04 with a Ryzen 5 5500U and WebGPU turned on by hand in Firefox. On an old computer with a Ryzen 2200 it ran only with WebGPU turned on too, and very slowly: see [WebGPU on Linux](docs/INSTALL.md#webgpu-on-linux). All automated tests run there, and those of the Linux app |
 | Windows | All automated tests run there. **Nobody has ridden on it** |
 | Long rides, steep climbs | Not yet on a real trainer |
@@ -134,7 +135,7 @@ replaced.
 | `recording/` | Rides on disk: a crash-safe journal, FIT files | [fit.py](recording/fit.py) |
 | `web/` | The page: 3D world, rider, sound and all screens | [README](web/README.md) |
 | `docs/` | Guides, and the [protocol](docs/MESSAGE_PROTOCOL.md) | |
-| `apps/` | Packages FreeWheel as an app, for Linux so far | [README](apps/README.md) |
+| `apps/` | Packages FreeWheel as an app, for macOS and Linux | [README](apps/README.md) |
 | `tests/` | Tests of the Python side | |
 
 ## Tests

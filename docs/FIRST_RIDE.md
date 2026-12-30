@@ -22,7 +22,7 @@ Start FreeWheel and open the address it prints:
 uv run freewheel
 ```
 
-With [the Linux app](INSTALL.md#the-linux-app), open its file instead. If you came [from a link](INSTALL.md#from-a-link), start the bridge with
+With [the Mac app](INSTALL.md#the-mac-app) or [the Linux app](INSTALL.md#the-linux-app), open that instead. If you came [from a link](INSTALL.md#from-a-link), start the bridge with
 the command on the page.
 
 ## 2. Pair the devices

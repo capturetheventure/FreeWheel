@@ -115,6 +115,9 @@ def packages(notices: Notices, installed: Path) -> None:
             continue
         texts = [p for p in sorted((folder / "licenses").rglob("*")) if p.is_file()]
         texts = texts or sorted(folder.glob("LICEN*"))
+        if not texts and name.startswith("pyobjc-"):
+            # One project in many packages, with one licence, and some forget to bring it.
+            texts = sorted(installed.rglob(f"pyobjc_*-{about['Version']}.dist-info/licenses/*"))[:1]
         licence = about["License-Expression"] or about["License"] or "not named"
         notices.add(f"{name} {about['Version']}", licence, texts)
         for sbom in folder.glob("sboms/*.cyclonedx.json"):

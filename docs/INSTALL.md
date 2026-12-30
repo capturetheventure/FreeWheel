@@ -1,7 +1,8 @@
 # Installing FreeWheel
 
-There are three ways:
+There are four ways:
 
+- [The Mac app](#the-mac-app): the easiest one on a Mac with Apple silicon. No terminal.
 - [The Linux app](#the-linux-app): the easiest one on Linux. One file, no terminal.
 - [From the repository](#from-the-repository): on every system. Everything runs on your
   computer.
@@ -9,6 +10,86 @@ There are three ways:
 
 If you just want to see it, `uv run freewheel --simulate` (or `?mock=1` after the address
 of a hosted page) needs no trainer.
+
+## The Mac app
+
+For Macs with Apple silicon (M1 or newer). You need nothing else but a browser: Safari will do.
+On a Mac with an Intel processor, go [from the repository](#from-the-repository).
+
+> **It is new.** It is made for macOS 11 and newer, but has only run on macOS 26, and there with
+> a simulated trainer. FreeWheel itself has been ridden on a Mac, started from
+> the repository. If the app doesn't work for you, please
+> [say so](https://github.com/capturetheventure/FreeWheel/issues/new/choose).
+
+### Get it and open it
+
+1. **Download** the file that ends in `.dmg` from the
+   [releases](https://github.com/capturetheventure/FreeWheel/releases), and open it.
+2. **Drag FreeWheel into Applications**, and open it from there.
+3. **Allow it, once.** macOS says that Apple could not check it for malicious software. Click
+   **Done**, not *Move to Trash*. Then:
+   - open **System Settings → Privacy & Security** and scroll down to **Security**;
+   - click **Open Anyway** beside the line about FreeWheel. The button is there for about
+     an hour after you tried to open it;
+   - confirm with **Open Anyway**, and with your password or Touch ID.
+
+   On macOS 14 and older there is a shorter way: right-click FreeWheel, then **Open**, and
+   **Open** once more.
+4. **Allow Bluetooth** when macOS asks for it: that is how FreeWheel reaches your trainer. It may
+   also ask about devices on your **local network**. That is only for shifting with a
+   [Zwift remote](BIKECONTROL.md); without one you can refuse it.
+
+After a moment your browser shows the start screen. Go on with
+[pairing your devices](FIRST_RIDE.md#2-pair-the-devices).
+
+**Why the warning?** Apple checks apps only for developers with a paid account, and this free
+project has none. macOS says the same about every such app, whatever is in it. So only open a
+FreeWheel that you got from the page above. To compare it with the `.sha256` file beside it:
+`shasum -a 256 -c FreeWheel-*.sha256` in the Terminal, in the folder with both. If you would
+rather not open it this way, FreeWheel [from the repository](#from-the-repository) needs none
+of this.
+
+### Quit it
+
+While FreeWheel runs, it is in the Dock and has a **small window**. Close that, press **Quit** in
+it, or press `Cmd+Q`. During a ride it asks first whether to save the ride and quit, or to
+keep riding. On the page, **Quit FreeWheel** at the top of the start screen does the same.
+The trainer is set flat and let go of.
+
+**Closing the tab doesn't quit it at once.** **Open** in the small window brings the page back,
+and so does a click on FreeWheel in the Dock. When it was forgotten it quits by itself, just
+[as on Linux](#quit-it-1). Logging out and shutting down save a ride too.
+
+### Update and remove it
+
+Quit it, and drag the new version into Applications in place of the old one. macOS takes each
+version for a new app, so it asks you to allow it again, and probably about Bluetooth too.
+
+To remove it, drag it to the Trash. These stay until you delete them:
+
+| | |
+| --- | --- |
+| `~/FreeWheel` | Your rides, routes, workouts and riders |
+| `~/Library/Application Support/freewheel` | Which devices you have chosen |
+| `~/Library/Logs/FreeWheel` | The log |
+
+They are the same places as those of a FreeWheel from the repository, so you can change from one
+to the other. Only one of them can run at a time.
+
+### If it doesn't start, or finds nothing
+
+| | |
+| --- | --- |
+| There is no **Open Anyway** | It is there only after you have tried to open FreeWheel, and for about an hour. On a Mac that a company or school manages, it may not be allowed at all |
+| macOS says that FreeWheel is **damaged** | Something in it has changed, perhaps during the download. Delete it and download it again |
+| It isn't allowed to use Bluetooth | *System Settings → Privacy & Security → Bluetooth*: turn FreeWheel on, then quit it and open it again |
+| The remote isn't found | The same, under *Local Network* |
+| It runs, but no browser opens | Open <http://127.0.0.1:8765/> yourself |
+| *FreeWheel needs port 8765* | Another program uses it, perhaps a FreeWheel in a terminal. Close that, or restart the Mac |
+
+For a report, attach the log: in the Finder, **Go → Go to Folder**, `~/Library/Logs/FreeWheel`.
+It can contain the names of Bluetooth devices near you, the names of your routes and paths on
+your computer, so read it first.
 
 ## The Linux app
 

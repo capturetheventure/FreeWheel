@@ -1,0 +1,130 @@
+# Prepares a release from a version tag: tests, an app for each system, and a DRAFT with all
+# files and the changelog's words for this version. Nobody sees a draft until somebody
+# presses "Publish" (apps/README.md).
+#
+# If one part fails, or GitHub finds no computer for it, "Re-run failed jobs" repeats that part
+# and what waits for it. The files of the others are kept.
+#
+# To build for one system only, start that system's own workflow by hand.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: The tag, and what is new
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.about.outputs.version }}
+      text: ${{ steps.about.outputs.text }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.11.9"
+          python-version: "3.12"
+          enable-cache: false
+      - name: A tag is named like the version
+        run: |
+          version=$(uv version --short)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but pyproject.toml says $version"
+            exit 1
+          fi
+      - name: The changelog has something to say about it
+        id: about
+        run: |
+          version=$(uv version --short)
+          python3 apps/release_text.py "$version" > text.md
+          cat text.md
+          end=END_$(openssl rand -hex 16)
+          {
+            echo "version=$version"
+            echo "text<<$end"
+            cat text.md
+            echo "$end"
+          } >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: check
+    uses: ./.github/workflows/tests.yml
+
+  linux:
+    name: Linux
+    needs: check
+    uses: ./.github/workflows/linux-app.yml
+
+  macos:
+    name: Mac
+    needs: check
+    uses: ./.github/workflows/macos-app.yml
+
+  # Windows goes here: a workflow of its own like the two above, which leaves its files in an
+  # artifact named FreeWheel-windows. Then add it to `needs` and to the files below.
+
+  draft:
+    name: Draft of the release
+    needs: [check, tests, linux, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The only job that may write, and it runs nothing from the repository.
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: FreeWheel-*
+          merge-multiple: true
+          path: files
+      - name: All files are there, and whole
+        working-directory: files
+        run: |
+          ls -l
+          sort > ../expected << END
+          FreeWheel-$VERSION-x86_64.AppImage
+          FreeWheel-$VERSION-x86_64.AppImage.sha256
+          FreeWheel-$VERSION-linux-runtime-source.tar.gz
+          FreeWheel-$VERSION-macos-arm64.dmg
+          FreeWheel-$VERSION-macos-arm64.dmg.sha256
+          END
+          ls -A | sort | diff ../expected -
+          sha256sum --check --strict ./*.sha256
+      - name: The draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          TEXT: ${{ needs.check.outputs.text }}
+        run: |
+          there=$(gh api --paginate "repos/$GH_REPO/releases" \
+            --jq '.[] | select(.tag_name == env.TAG) | if .draft then "draft" else "public" end')
+          case "$there" in
+            "")
+              printf '%s\n' "$TEXT" > text.md
+              gh release create "$TAG" files/* --draft --verify-tag \
+                --title "FreeWheel $VERSION" --notes-file text.md
+              ;;
+            draft) # Somebody may have changed its text already.
+              gh release upload "$TAG" files/* --clobber
+              ;;
+            *)
+              echo "::error::$TAG is published already, or there are several drafts of it"
+              exit 1
+              ;;
+          esac
+          echo "A draft of $TAG is among the releases. Look at it, then publish it there." \
+            >> "$GITHUB_STEP_SUMMARY"

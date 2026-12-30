@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 import time
 
@@ -17,12 +18,15 @@ from bridge.app_desk import App, AppDesk
 from bridge.app_window import AppWindow, WindowView
 from bridge.devices import DeviceManager
 from bridge.state import FusedState
+from bridge.window_mac import MacWindow
 from tests.app_helpers import START, running, state_of, window
 from tests.test_server import _msg, _next_of_type
 
 pytestmark = pytest.mark.usefixtures("said")
 
 MINUTE = 60.0
+
+_tell = desktop.tell  # the real one: `said` takes its place
 
 # Writes down what it is sent, and says what it finds in the file `press`.
 STAND_IN = """
@@ -514,6 +518,80 @@ class TestDesktop:
         assert "bridge.window_gtk" in small._command
         assert "XDG_ACTIVATION_TOKEN" not in small._env
         assert small._env["WAYLAND_DISPLAY"] == "wayland-0"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="macOS and Linux have such pipes")
+class TestMac:
+    """There the app holds the window and has started the bridge. Its side of the pipes is
+    played here; the real one is tested in `apps/macos/tests`."""
+
+    @pytest.fixture
+    def pipes(self):
+        class Pipes:
+            def __init__(self):
+                heard_from, self.press = os.pipe()
+                self.see, said_to = os.pipe()
+                self.ends = {heard_from, self.press, self.see, said_to}
+                self.window = MacWindow(heard_from, said_to)
+
+            def says(self, word):
+                os.write(self.press, word.encode() + b"\n")
+
+            def seen(self):
+                return [json.loads(x) for x in os.read(self.see, 65536).splitlines()]
+
+            def close(self, end):
+                self.ends.remove(end)
+                os.close(end)
+
+        pipes = Pipes()
+        yield pipes
+        for end in pipes.ends:
+            os.close(end)
+
+    async def test_quits_like_the_page_does(self, tmp_path, page_dir, pipes):
+        async with running(tmp_path, page_dir, App("1", window=pipes.window)) as (_, task):
+            pipes.says("shown")
+            await until(pipes.window.settled.is_set)
+            pipes.says("quit")
+            await asyncio.wait_for(task, 5)
+        texts = [view["text"] for view in pipes.seen()]
+        assert texts == ["FreeWheel is running.", "FreeWheel is closing."]
+
+    async def test_without_it_the_app_ends(self, tmp_path, page_dir, pipes):
+        async with running(tmp_path, page_dir, App("1", window=pipes.window)) as (_, task):
+            pipes.close(pipes.press)
+            await asyncio.wait_for(task, 5)
+
+    async def test_without_it_a_ride_goes_on(self, tmp_path, page_dir, pipes):
+        async with running(tmp_path, page_dir, App("1", window=pipes.window)) as (port, task):
+            async with window(port) as ws:
+                await _start_ride(ws)
+                pipes.close(pipes.press)
+                pipes.close(pipes.see)
+                await until(pipes.window.settled.is_set)
+                await _next_of_type(ws, "telemetry.state")
+                assert not task.done()
+                await ws.send(_msg("app.quit", {"end_ride": True}))
+                await _next_of_type(ws, "session.summary")
+            await asyncio.wait_for(task, 5)
+        assert _rides(tmp_path) == [".fit"]
+
+    def test_a_frozen_one_holds_nothing_up(self, pipes):
+        began = time.monotonic()
+        for n in range(100):
+            pipes.window.show(WindowView(f"{n} " + "x" * 5000))
+        assert time.monotonic() - began < 1
+        assert pipes.window.tell("Too late", "for a dialog") is False
+
+    def test_a_dialog_is_shown_by_the_app(self, pipes, monkeypatch):
+        monkeypatch.setattr(desktop.sys, "platform", "darwin")
+        monkeypatch.setattr(desktop, "_mac_window", None)
+        assert _tell("Title", "text") is False  # started from a terminal
+        monkeypatch.setattr(desktop, "_mac_window", pipes.window)
+        assert desktop.window() is pipes.window
+        assert _tell("Title", "Läuft\nnicht") is True
+        assert pipes.seen() == [{"alert": ["Title", "Läuft\nnicht"]}]
 
 
 class TestGtkCalls:

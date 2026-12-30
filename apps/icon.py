@@ -2,6 +2,7 @@
 
     python apps/icon.py svg icon.svg
     python apps/icon.py png icon.png 256
+    python apps/icon.py png icon.png 1024 0.0977     with room around it, as on macOS
 
 By hand rather than with a drawing library, so that building an app needs none.
 """
@@ -55,8 +56,10 @@ def _to_line(x: float, y: float, end: tuple[float, float]) -> float:
     return math.hypot(x - CENTRE - along * dx, y - CENTRE - along * dy)
 
 
-def png(size: int) -> bytes:
-    pixel = 24 / size
+def png(size: int, room: float = 0.0) -> bytes:
+    """`room` is what stays empty at each side, as a share of the size."""
+    pixel = 24 / (size * (1 - 2 * room))
+    edge = room * size
 
     def covers(distance: float) -> float:
         """How much of a pixel is inside, by how far its middle is from the edge."""
@@ -67,7 +70,7 @@ def png(size: int) -> bytes:
     for row in range(size):
         rows.append(0)  # no filter
         for column in range(size):
-            x, y = (column + 0.5) * pixel, (row + 0.5) * pixel
+            x, y = (column + 0.5 - edge) * pixel, (row + 0.5 - edge) * pixel
             colour = ASPHALT
             layers = [(CHALK, _to_line(x, y, end) - LINE / 2) for end in spokes[1:]]
             layers.append((YELLOW, _to_line(x, y, spokes[0]) - LINE / 2))
@@ -98,4 +101,6 @@ def png(size: int) -> bytes:
 
 if __name__ == "__main__":
     kind, path = sys.argv[1], Path(sys.argv[2])
-    path.write_bytes(svg().encode() if kind == "svg" else png(int(sys.argv[3])))
+    path.write_bytes(
+        svg().encode() if kind == "svg" else png(int(sys.argv[3]), *map(float, sys.argv[4:]))
+    )

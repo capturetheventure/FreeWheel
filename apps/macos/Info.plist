@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.capturetheventure.freewheel</string>
+	<key>CFBundleName</key>
+	<string>FreeWheel</string>
+	<key>CFBundleDisplayName</key>
+	<string>FreeWheel</string>
+	<key>CFBundleExecutable</key>
+	<string>FreeWheel</string>
+	<key>CFBundleIconFile</key>
+	<string>FreeWheel</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleShortVersionString</key>
+	<string>VERSION</string>
+	<key>CFBundleVersion</key>
+	<string>VERSION</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>OLDEST</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.healthcare-fitness</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2026 Sebastian (capturetheventure). MIT License.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>FreeWheel talks to your trainer and your heart rate, cadence and power sensors over Bluetooth.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>FreeWheel looks for the BikeControl app, which shifts gears with a handlebar remote. Without such a remote it isn't needed.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_openbikecontrol._tcp</string>
+	</array>
+</dict>
+</plist>

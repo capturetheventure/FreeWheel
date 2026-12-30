@@ -1,0 +1,23 @@
+How to open FreeWheel on a Mac
+
+1. Drag FreeWheel into the Applications folder, and open it there.
+
+2. The first time, macOS says that it can't check FreeWheel for malicious software.
+   That is because Apple hasn't checked it: that takes a paid developer account, which this
+   free project doesn't have. Click "Done", not "Move to Trash".
+
+3. Open System Settings, then Privacy & Security. Scroll down to Security. Beside the line
+   about FreeWheel, click "Open Anyway". The button goes away about an hour after step 2:
+   then open FreeWheel once more. Confirm, with your password or Touch ID.
+
+   On macOS 14 and older it is shorter: in step 1, right-click FreeWheel and choose Open.
+
+4. macOS asks whether FreeWheel may use Bluetooth. Allow it: that is how it reaches your
+   trainer. It also asks about devices on your local network. That is only for shifting gears
+   with a Zwift remote through BikeControl.
+
+This is once for each version you download.
+
+FreeWheel is made for Macs with Apple silicon (M1 or newer). More about it, and what to do if
+something doesn't work:
+https://github.com/capturetheventure/FreeWheel/blob/main/docs/INSTALL.md#the-mac-app

@@ -117,8 +117,8 @@ def _radio_error(e: Exception) -> BluetoothError | None:
             return BluetoothError(
                 "bluetooth_denied",
                 "FreeWheel isn't allowed to use Bluetooth. Allow it in the system's privacy "
-                "settings for the app that started the bridge (such as Terminal), then restart "
-                "the bridge.",
+                "settings: for FreeWheel if you opened it as an app, otherwise for the program "
+                "that started it (such as Terminal). Then start FreeWheel again.",
             )
         return BluetoothError(
             "bluetooth_unavailable", f"Bluetooth isn't available on this computer: {e.args[0]}"

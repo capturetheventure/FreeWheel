@@ -5,6 +5,10 @@ What a rider would notice, newest first. The format follows
 
 ## Unreleased
 
+- An app for Macs with Apple silicon: download it, drag it into Applications and open it, without
+  a terminal. macOS warns about it the first time, as Apple hasn't checked it;
+  [how to open it](https://github.com/capturetheventure/FreeWheel/blob/main/docs/INSTALL.md#the-mac-app).
+  Nobody has ridden with it yet.
 - The easiest gears are much easier: in gear 1 a climb of 12 % takes a third of what it did, and
   the old first gear is about gear 4 now. There are still 24, rides still start in gear 12, and
   from there upwards nothing has changed.

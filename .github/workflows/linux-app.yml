@@ -1,17 +1,17 @@
 # Builds the Linux app, tries it out as a stranger would, and keeps the file here as an
-# artifact. It publishes nothing: that is done by hand (docs/INSTALL.md, apps/README.md).
+# artifact. By hand, or as a part of a release (release.yml).
 name: Linux app
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  workflow_call:
 
 permissions:
   contents: read
 
+# As a part of a release, `github.workflow` is the release's name.
 concurrency:
-  group: linux-app-${{ github.ref }}
+  group: linux-app-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,9 +35,6 @@ jobs:
         with:
           node-version: "22.21.1"
 
-      - name: A tag is named like the version
-        if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(uv version --short)"
       - name: The page
         run: |
           npm --prefix web ci
@@ -62,10 +59,12 @@ jobs:
           name: FreeWheel-linux
           path: build/linux-app/out/
           if-no-files-found: error
+          overwrite: true # by a second attempt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
         with:
-          name: about-the-build
+          name: about-the-linux-app
+          overwrite: true
           path: |
             build/linux-app/screenshots/
             build/linux-app/licences.txt

@@ -1,7 +1,7 @@
 """What the app has to do with the desktop: open the page, its small window, and say what
 is wrong when there is no page to say it on.
 
-Only Linux has its own ways here. The other systems get theirs with their apps.
+Linux and macOS have their own ways here. Windows gets its own with its app.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 import structlog
 
 from bridge.app_window import AppWindow
+from bridge.window_mac import NAME, MacWindow
 
 log = structlog.get_logger(__name__)
 
@@ -39,14 +40,23 @@ _TO_THE_FRONT = ("DESKTOP_STARTUP_ID", "XDG_ACTIVATION_TOKEN")
 _ICON = Path(sys.prefix) / "share" / "freewheel" / "icon.png"
 
 
+# On a Mac the app is there before the bridge, and holds the window.
+_mac_window: MacWindow | None = None
+
+
 def forget_the_package() -> None:
     """From here on, programs that we start get the environment that we were started in."""
+    global _mac_window
+    if os.environ.pop(NAME, None) and sys.platform == "darwin":
+        _mac_window = MacWindow()
     for name in _OURS:
         os.environ.pop(name, None)
 
 
 def open_page(address: str) -> bool:
     """Whether a browser took it. Can take some seconds."""
+    if sys.platform == "darwin":
+        return _works(["open", address], OPENED_AFTER_S)
     if sys.platform != "linux":
         return webbrowser.open(address)
     if not _has_display():
@@ -60,6 +70,8 @@ def open_page(address: str) -> bool:
 
 def window() -> AppWindow | None:
     """The app's small window, not shown yet. None if there can't be one here."""
+    if sys.platform == "darwin":
+        return _mac_window
     if sys.platform != "linux" or not _has_display():
         return None
     command = [sys.executable, "-I", "-X", "utf8", "-m", "bridge.window_gtk"]
@@ -71,6 +83,8 @@ def window() -> AppWindow | None:
 
 def tell(title: str, text: str) -> bool:
     """Shows it in a dialog, or as a notification. False if nobody can have seen it."""
+    if sys.platform == "darwin":
+        return _mac_window is not None and _mac_window.tell(title, text)
     if sys.platform != "linux":
         return False
     if _has_display() and any(
