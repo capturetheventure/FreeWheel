@@ -92,7 +92,7 @@ about routes, landscapes, riders and workouts in [docs/RIDING.md](docs/RIDING.md
 | Heart rate, cadence | A Google Pixel Watch and a CYCPLUS C3. Other sensors have only been simulated |
 | Remote | A Zwift Click, through BikeControl on the same Mac |
 | macOS | Ridden on, with Apple silicon and Safari |
-| Linux | One person has ridden 35 km on it, on Ubuntu 26.04 with a Ryzen 5 5500U. On an old computer with a Ryzen 2200 it ran only with WebGPU turned on by hand, and very slowly: see [WebGPU on Linux](docs/INSTALL.md#webgpu-on-linux). All automated tests run there, and those of the Linux app |
+| Linux | One person has ridden 35 km on it, on Ubuntu 26.04 with a Ryzen 5 5500U and WebGPU turned on by hand in Firefox. On an old computer with a Ryzen 2200 it ran only with WebGPU turned on too, and very slowly: see [WebGPU on Linux](docs/INSTALL.md#webgpu-on-linux). All automated tests run there, and those of the Linux app |
 | Windows | All automated tests run there. **Nobody has ridden on it** |
 | Long rides, steep climbs | Not yet on a real trainer |
 | Your own GPX files | Only with tracks made in code, awkward ones among them. No real recording has been tried: see [what happens to yours](docs/RIDING.md#your-own-gpx-files) |

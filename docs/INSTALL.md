@@ -16,9 +16,9 @@ One file with everything in it, for PCs with an Intel or AMD processor (x86-64).
 nothing else but a browser, Firefox or Chrome for example, and Bluetooth.
 
 > **It is young.** One person has ridden with FreeWheel on Linux: 35 km, on Ubuntu 26.04 and a
-> computer with a Ryzen 5 5500U, in Firefox. An old one with a Ryzen 2200 only drew the ride
-> once WebGPU was turned on in the browser, and then very slowly: see
-> [WebGPU on Linux](#webgpu-on-linux).
+> computer with a Ryzen 5 5500U, in Firefox with WebGPU turned on. An old one with a
+> Ryzen 2200 only drew the ride once WebGPU was turned on in the browser, and then very
+> slowly: see [WebGPU on Linux](#webgpu-on-linux).
 >
 > Beyond that it is tested automatically on Ubuntu 22.04, 24.04 and 26.04, Debian 12 and
 > Fedora 44, with a simulated trainer and a stand-in for Linux's Bluetooth, shutdown and
@@ -99,8 +99,9 @@ near you, the names of your routes and paths on your computer, so read it first.
 FreeWheel draws with **WebGPU** where the browser has it, and with the older **WebGL 2**
 everywhere else. On Linux it is mostly WebGL 2, because most browsers there still keep WebGPU
 turned off: at the end of 2026 Chrome has it on only with newer Intel graphics, and with NVIDIA
-on Wayland, and Firefox only in its Nightly version. That is fine: the 35 km above were ridden
-with WebGL 2.
+on Wayland, and Firefox only in its Nightly version. The automated tests of the Linux app draw
+with WebGL 2. The 35 km above were ridden with WebGPU turned on in Firefox; whether that
+computer needed it, we don't know.
 
 **If the ride is drawn, leave it as it is.** Only if the 3D view doesn't start at all, and a
 newer graphics driver and another browser don't help either, is WebGPU worth a try:
@@ -114,9 +115,9 @@ newer graphics driver and another browser don't help either, is WebGPU worth a t
 Then restart the browser. Browsers keep this off because it isn't finished there: it can be
 slow, draw wrongly or crash, and it applies to **every website** you open, with less
 protection than usual. Turn it off again if it doesn't help, or use a second browser just for
-FreeWheel. It doesn't make an old graphics chip faster either. For that, set **Graphics** to **Low** in the
-settings (`V`) yourself: where the picture is very slow, **Automatic** takes minutes to get
-there, or never does.
+FreeWheel. Don't expect it to make an old graphics chip faster. For that, set **Graphics** to
+**Low** in the settings (`V`) yourself: where the picture is very slow, **Automatic** takes
+minutes to get there, or never does.
 
 To see which of the two is used, press `F12` and look in the console for
 `[freewheel] rendering with`.
