@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BiomeName } from '../../net/protocol';
 import { createDemoRoute } from '../../route/demoRoute';
 import { Route } from '../../route/route';
@@ -8,7 +8,7 @@ import { placeRocks } from '../biomes/coast/rocks';
 import { creek } from '../biomes/outback/land';
 import { createGround, type Ground } from '../ground';
 import { atOnce } from '../slices';
-import { mountainPass, plainLap } from '../testRoutes';
+import { mountainPass, plainLap, wandering } from '../testRoutes';
 import { touches } from './farmyard';
 import { LIGHTHOUSE_TALL } from './landmarks';
 import { BUILDING_RADIUS, createObstacles, planRoadside, type Building, type BuildingKind } from './plan';
@@ -83,6 +83,16 @@ it('builds the refuge near the top of the pass', () => {
   const top = Math.max(...Array.from({ length: Math.floor(route.length / 10) }, (_, i) => route.sample(i * 10).elevation));
   const refuge = buildings.find((b) => b.kind === 'refuge')!;
   expect(top - route.sample(refuge.at).elevation).toBeLessThan(30);
+});
+
+it('levels no ground for a refuge that is not built then', () => {
+  for (const seed of [38, 78, 133, 255]) {
+    const route = wandering(seed * 7919 + 3, 'alpine');
+    const ground = createGround(route);
+    const levelled = vi.spyOn(ground, 'grade');
+    const { buildings } = planRoadside(route, ground);
+    if (levelled.mock.calls.length > 0) expect(buildings.some((b) => b.kind === 'refuge')).toBe(true);
+  }
 });
 
 describe.each(routes('countryside').slice(0, 2))('the village on the %s', (_name, route) => {

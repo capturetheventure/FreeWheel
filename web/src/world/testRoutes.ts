@@ -81,3 +81,22 @@ export function straightLines(corners: readonly Place[], biome: BiomeName = 'cou
 /** Round a block and across its own road, `over` metres higher than the first time. For tests. */
 export const crossing = (over: number, biome: BiomeName = 'countryside'): Route =>
   straightLines([[0, 0, 50], [0, 500, 60], [300, 500, 60], [300, 200, 56 + over / 2], [-400, 230, 54 + over * 1.35]], biome);
+
+/** Nine kilometres over hills, bending this way and that; another one for each number. For tests. */
+export function wandering(number: number, biome: BiomeName): Route {
+  let dice = number;
+  const random = () => (dice = (dice * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const wild = 0.05 + 0.15 * random();
+  const points = [];
+  let [x, y, z, heading, bend, grade] = [0, 0, 1000, 0, 0, 0];
+  for (let d = 0; d < 9000; d += 10) {
+    points.push({ distance_m: d, x_m: x, y_m: y, elevation_m: z });
+    bend = bend * 0.93 + (random() - 0.5) * wild;
+    heading += bend;
+    grade = Math.min(Math.max(grade * 0.98 + (random() - 0.5) * 0.008, -0.1), 0.1);
+    x += Math.sin(heading) * 10;
+    y += Math.cos(heading) * 10;
+    z += grade * 10;
+  }
+  return new Route({ id: 'w', name: 'w', biome, total_distance_m: 8990, is_loop: false, points });
+}

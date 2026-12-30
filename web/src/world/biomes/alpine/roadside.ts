@@ -61,7 +61,7 @@ const BEHIND = 12;
  * above, where it is seen. Nothing is level up here, so the slope is dug away and filled up for it.
  */
 function* refuge(site: RoadsideSite) {
-  const { route, ground, plan, beside, place, wooded } = site;
+  const { route, ground, plan, beside, place } = site;
   const top = summitOf(route);
   const dice = (salt: number) => hash2(Math.round(top), salt, 760);
   const first = dice(1) < 0.5 ? -1 : 1;
@@ -76,7 +76,8 @@ function* refuge(site: RoadsideSite) {
         const end = beside(at, side * (out - BEHIND));
         const y = ground.height(end.x, end.z);
         if (y < middle.y - 1.2) continue;
-        if (ground.scree(middle.x, middle.z, y) > 0.5 || wooded(middle) > 0.35) continue;
+        // Woods like level ground better, and that is what it will be.
+        if (ground.scree(middle.x, middle.z, y) > 0.5 || ground.wood(middle.x, middle.z, y, 1) > 0.35) continue;
         const uneven = Array.from({ length: 8 }, (_, k) => {
           const a = (k / 8) * Math.PI * 2;
           return Math.abs(ground.height(middle.x + Math.cos(a) * PLOT, middle.z + Math.sin(a) * PLOT) - y);
