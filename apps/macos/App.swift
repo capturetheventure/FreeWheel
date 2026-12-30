@@ -140,6 +140,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func bridgeEnded(_ status: Int32) {
         ended = status
+        // It waits inside the dialog, which can't close before it has its answer.
+        if macWaits { return leave() }
         if alert != nil {
             // About something that went wrong: it is there to be read. Any other is over.
             if status == 0 { NSApp.abortModal() }
@@ -167,6 +169,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         alert.messageText = title
         alert.informativeText = text
         self.alert = alert
+        // Otherwise an open dialog would keep the Mac from logging out.
+        alert.window.preventsApplicationTerminationWhenModal = false
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
         self.alert = nil

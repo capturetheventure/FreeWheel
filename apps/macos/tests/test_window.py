@@ -64,6 +64,27 @@ def test_logging_out_waits_for_the_ride_and_asks_nothing(app, port):
     assert targets_in(app.log)[-1] == FLAT
 
 
+def test_logging_out_with_a_dialog_open(start, driven, port, browser):
+    (browser.folder / "broken").touch()
+    app = start(app=driven).ready()
+    app.shows("no browser opened")
+    with Page(port) as page:
+        page.ride(2)
+        app.do("log-out")
+        page.next("app.state", lambda d: d["closing"])
+    assert app.ended() == 0
+    assert ".fit" in app.rides
+    assert targets_in(app.log)[-1] == FLAT
+
+
+def test_logging_out_with_the_last_dialog_open(start, driven, tmp_path):
+    app = start("--no-open", "--page-dir", str(tmp_path), app=driven)
+    app.shows("FreeWheel can't start | The page is missing")
+    wait_for(lambda: app.bridge is None)
+    app.do("log-out")
+    app.ended()
+
+
 def test_open_brings_up_the_page(app, port, browser):
     app.do("press Open")
     wait_for(lambda: browser() == [f"http://127.0.0.1:{port}/"])
