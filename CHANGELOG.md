@@ -11,6 +11,8 @@ What a rider would notice, newest first. The format follows
 - Auto-pause leaves you alone while you roll down a hill, also with ERG on, and in the run-out
   as long as you are faster than 30 km/h. Only in a workout with a target it still pauses.
 - Wind and tyres are much calmer in descents. At a touring pace they sound as before.
+- Automatic graphics goes down to **Low** within about 15 seconds on very slow computers.
+  Before, it took minutes there, or never happened.
 
 ## 0.1.2 - 2026-12-29
 

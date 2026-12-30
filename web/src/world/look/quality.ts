@@ -27,8 +27,13 @@ const OFF_PACE = 1.25;
 /** Frames judged together, and how many such groups in a row must be too slow. */
 const GROUP = 90;
 const PATIENCE = 2;
-/** Longer gaps are a hidden tab or a page that is loading, not slow drawing. */
-const PAUSE = 0.25;
+/** Below 30 fps a group is cut short: this many seconds and frames are enough. */
+const GROUP_SECONDS = 3;
+const FEWEST = 4;
+/** Gaps from here on are a hidden tab or a page that is loading, not slow drawing. */
+const PAUSE = 1;
+/** No display is slower than this, in seconds per frame; a battery saver's 30 Hz is far off. */
+const SLOWEST_DISPLAY = 1 / 20;
 /** Less of a gain than this after going all the way down: quality wasn't the reason. */
 const GAIN = 0.85;
 /** Frames with nothing drawn that it takes to know the display's pace. */
@@ -39,8 +44,8 @@ const FIRST_WAIT = 60;
 const WAIT_GROWTH = 4;
 
 /**
- * Chooses the tier by how the frames come. Down after about three seconds of
- * slow ones. Up again after a minute of good ones: there is no telling whether a
+ * Chooses the tier by how the frames come. Down after about six seconds of
+ * slow ones, however few those are. Up again after a minute of good ones: there is no telling whether a
  * better tier would keep up, only trying. A failed try costs three seconds, and
  * they get rare quickly: at most four in a ride of over an hour.
  *
@@ -53,6 +58,8 @@ export class QualityGovernor {
   /** Seconds between two frames of this display; 0 as long as it isn't known. */
   private pace = 0;
   private times: number[] = [];
+  /** What `times` add up to. */
+  private seconds = 0;
   private idleTimes: number[] = [];
   private slowGroups = 0;
   private goodFor = 0;
@@ -65,28 +72,32 @@ export class QualityGovernor {
 
   /** `dt` is the time since the last frame, in seconds, in which nothing was drawn. */
   idle(dt: number): void {
-    if (dt <= 0 || dt > PAUSE) return;
+    if (dt <= 0 || dt >= PAUSE) return;
     this.idleTimes.push(dt);
     if (this.idleTimes.length < IDLE_FRAMES) return;
     // Work on the page delays some of them, but hardly all.
-    this.pace = quantile(this.idleTimes, 0.1);
+    this.pace = Math.min(quantile(this.idleTimes, 0.1), SLOWEST_DISPLAY);
     this.idleTimes = [];
   }
 
   /** The same for a frame that was drawn. True when the tier changed. */
   frame(dt: number): boolean {
-    if (dt <= 0 || dt > PAUSE) return false;
+    if (dt <= 0 || dt >= PAUSE) return false;
     this.times.push(dt);
-    if (this.times.length < GROUP) return false;
+    this.seconds += dt;
+    const enough = this.seconds >= GROUP_SECONDS && this.times.length >= FEWEST;
+    if (this.times.length < GROUP && !enough) return false;
     // The middle one, so that a few hitches don't count.
     const typical = quantile(this.times, 0.5);
+    const { seconds } = this;
     this.times = [];
+    this.seconds = 0;
     if (this.settling) {
       this.settling = false;
       return false;
     }
     if (this.pace > 0) this.pace = Math.min(this.pace, typical);
-    if (typical <= Math.max(TOO_SLOW, this.pace * OFF_PACE)) return this.good(typical * GROUP);
+    if (typical <= Math.max(TOO_SLOW, this.pace * OFF_PACE)) return this.good(seconds);
     this.goodFor = 0;
     return ++this.slowGroups >= PATIENCE && this.slow(typical);
   }
@@ -111,7 +122,8 @@ export class QualityGovernor {
     }
     const { descent } = this;
     this.descent = null;
-    if (!descent || typical < descent.typical * GAIN) return false;
+    // That slow it isn't the display, so the little that Low saves is worth having.
+    if (!descent || typical > SLOWEST_DISPLAY || typical < descent.typical * GAIN) return false;
     // Nothing gained by drawing less: this is as fast as frames come here.
     this.pace = typical;
     return this.change(descent.from);

@@ -94,6 +94,26 @@ describe('automatic quality', () => {
     expect(machine.changes).toHaveLength(2);
   });
 
+  it.each([8, 5, 3, 1.5])('is at the lowest tier within 20 seconds at %d fps', (fps) => {
+    const machine = new Machine(HZ60);
+    // Building the world was just as slow, which says nothing about the display.
+    for (let i = 0; i < 60; i++) machine.governor.idle(1 / fps);
+    machine.ride(20, { high: 1 / fps, medium: 0.9 / fps, low: 0.8 / fps });
+    expect(machine.changes.map(({ tier }) => tier)).toEqual(['medium', 'low']);
+  });
+
+  it('stays there when even that gains nothing', () => {
+    const machine = new Machine(HZ60);
+    machine.ride(600, same(0.3));
+    expect(machine.changes.map(({ tier }) => tier)).toEqual(['medium', 'low']);
+  });
+
+  it('forgives a few long hitches in a row', () => {
+    const governor = new QualityGovernor();
+    for (let i = 0; i < 20_000; i++) governor.frame(i % 600 < 6 ? 0.5 : HZ60);
+    expect(governor.tier).toBe('high');
+  });
+
   it('ignores a hidden tab', () => {
     const governor = new QualityGovernor();
     for (let i = 0; i < 2000; i++) governor.frame(1);

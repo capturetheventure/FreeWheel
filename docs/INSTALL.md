@@ -116,8 +116,7 @@ Then restart the browser. Browsers keep this off because it isn't finished there
 slow, draw wrongly or crash, and it applies to **every website** you open, with less
 protection than usual. Turn it off again if it doesn't help, or use a second browser just for
 FreeWheel. Don't expect it to make an old graphics chip faster. For that, set **Graphics** to
-**Low** in the settings (`V`) yourself: where the picture is very slow, **Automatic** takes
-minutes to get there, or never does.
+**Low** in the settings (`V`).
 
 To see which of the two is used, press `F12` and look in the console for
 `[freewheel] rendering with`.
