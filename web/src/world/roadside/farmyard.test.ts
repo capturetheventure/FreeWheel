@@ -4,7 +4,7 @@ import { createDemoRoute } from '../../route/demoRoute';
 import { Route } from '../../route/route';
 import { CLEAR } from '../dimensions';
 import { createGround } from '../ground';
-import { mountainPass, plainLap } from '../testRoutes';
+import { mountainPass, plainLap, straightLines } from '../testRoutes';
 import { addBuilding } from './buildings';
 import { CHURCHES } from './church';
 import { local, nearTrack, THING_RADIUS, touches } from './farmyard';
@@ -63,6 +63,17 @@ describe.each([
       }
     }
   });
+});
+
+it('builds nothing past the ends of a route, where it would not be drawn', () => {
+  for (let length = 4900; length < 5300; length += 40) {
+    const route = straightLines([[0, 0, 50], [0, length, 50]]);
+    const { buildings, things, tracks } = planRoadside(route, createGround(route));
+    for (const { at } of [...buildings, ...things, ...tracks]) {
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(route.length);
+    }
+  }
 });
 
 it('gives farms on a plain a track and something in the yard', () => {

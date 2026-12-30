@@ -44,7 +44,8 @@ export const local = ({ x, z, heading }: Spot, u: number, v: number): readonly [
  * and the ground isn't too steep. `yard` is the radius of the worn ground at its end.
  */
 export function layTrack(site: RoadsideSite, at: number, across: number, yard: number): Track | null {
-  const { plan, ground, beside, isClear } = site;
+  const { route, plan, ground, beside, isClear } = site;
+  if (at < 0 || at >= route.length) return null;
   const side = Math.sign(across);
   const { halfWidth } = ground.biome.road;
   const inTheWay = (spot: Spot) => Math.abs(spot.at - at) < TRACK_HALF + 1.6 && Math.sign(across) === sideOf(site, spot);

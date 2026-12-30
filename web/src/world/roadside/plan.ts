@@ -312,7 +312,8 @@ export function* planRoadsideInSteps(route: Route, ground: Ground): Generator<vo
   const place = (at: number, across: number, kind: BuildingKind, turn: number, dice: number, uneven = 2, close = LOOSE) => {
     const spot = beside(at, across);
     const radius = BUILDING_RADIUS[kind];
-    if (route.before(at)) return null;
+    // Past the ends of the route nothing is ever built.
+    if (at < 0 || at >= route.length || route.before(at)) return null;
     if (ground.roadDistance(spot.x, spot.z) < close.road + radius) return null;
     if (wooded(spot) > 0.35) return null;
     if (ground.scree(spot.x, spot.z, ground.height(spot.x, spot.z)) > 0.5) return null;
