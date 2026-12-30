@@ -17,7 +17,7 @@ choices on this computer.
 
 | Device | As | On |
 | ------ | -- | -- |
-| Van Rysel D500V2 | Trainer, with its power and cadence, on two short rides | macOS |
+| Van Rysel D500V2 | Trainer, with its power and cadence, on three short rides | macOS |
 | Thinkrider X2 Max, firmware V3.3.1 | Trainer, with its power, on one ride of 35 km ([report](https://github.com/capturetheventure/FreeWheel/issues/1)) | Linux |
 | Google Pixel Watch | Heart rate | macOS |
 | CYCPLUS C3 | Cadence, in place of the trainer's | macOS |
@@ -25,8 +25,10 @@ choices on this computer.
 | Zwift Click, through the BikeControl app | Shifter, see [BIKECONTROL.md](BIKECONTROL.md) | macOS |
 
 That is all. Since FreeWheel learned to tell trainers apart as described below, the Van Rysel
-has been ridden for five minutes, on gradients up to 6.6 % with gears and auto-pause. ERG,
-workouts and a lost connection haven't been tried on it again. The Thinkrider's ride was on a
+has been ridden twice: for five minutes on gradients up to 6.6 % with gears and auto-pause, and
+for 15 minutes in ERG at 75 W. That second ride came less far than 75 W should have taken it,
+and we don't know yet whether the legs or the trainer were below the target. Workouts and a lost
+connection haven't been tried on it again. The Thinkrider's ride was on a
 nearly level route: gradient, power and pairing again worked, and gears, ERG, a lost
 connection and whether it is flat after the ride weren't tried. Windows uses the same code on
 top of another Bluetooth system and hasn't been ridden on. If something else works for you, please
