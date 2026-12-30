@@ -8,7 +8,7 @@ import type { Swell } from './surf';
 
 export type Caller =
   | 'tit' | 'chaffinch' | 'blackbird' | 'sparrow' | 'grasshopper' | 'cricket' | 'chough' | 'buzzard'
-  | 'crow' | 'kite' | 'flock' | 'cicada' | 'gull' | 'heathbird';
+  | 'crow' | 'kite' | 'flock' | 'cicada' | 'gull' | 'heathbird' | 'cowbell';
 
 /** One uninterrupted sound, seconds and hertz. */
 export interface Note {
@@ -212,6 +212,19 @@ const CALLS: Record<Caller, (random: Random) => Call> = {
     });
     return { voice: 'whistle', notes };
   },
+  /** A cow a long way off takes a few bites: her bell clonks, never quite in time. */
+  cowbell(random) {
+    const pitch = between(random, 1040, 1320);
+    let at = 0;
+    const notes = repeat(count(random, 4, 9), () => {
+      const lasts = between(random, 0.22, 0.5);
+      const from = pitch * between(random, 0.995, 1.005);
+      const note = { at, lasts, from, to: from * 0.99, level: between(random, 0.35, 1), rise: 0.004, fall: lasts * 0.98 - 0.004 };
+      at += lasts + between(random, 0, 0.25);
+      return [note];
+    });
+    return { voice: 'whistle', notes };
+  },
   /** Heat made audible: swells for seconds, holds, and stops as if switched off. */
   cicada(random) {
     const pitch = between(random, 4600, 5600);
@@ -314,17 +327,17 @@ const LANDSCAPES: Record<BiomeName, Landscape> = {
     morning: {
       level: 0.9,
       air: [{ ...RIDGE, level: 0.8 }],
-      callers: [{ caller: 'chough', every: 38, level: 0.8 }, { caller: 'buzzard', every: 100, level: 0.7 }],
+      callers: [{ caller: 'chough', every: 38, level: 0.8 }, { caller: 'buzzard', every: 100, level: 0.7 }, { caller: 'cowbell', every: 90, level: 0.4, nearest: 0.55 }],
     },
     day: {
       level: 1,
       air: [{ ...RIDGE, level: 1 }],
-      callers: [{ caller: 'chough', every: 45, level: 0.8 }, { caller: 'buzzard', every: 75, level: 0.8 }],
+      callers: [{ caller: 'chough', every: 45, level: 0.8 }, { caller: 'buzzard', every: 75, level: 0.8 }, { caller: 'cowbell', every: 90, level: 0.4, nearest: 0.55 }],
     },
     golden: {
       level: 0.6,
       air: [{ ...RIDGE, hz: 520, level: 0.9 }],
-      callers: [{ caller: 'chough', every: 85, level: 0.7 }],
+      callers: [{ caller: 'chough', every: 85, level: 0.7 }, { caller: 'cowbell', every: 80, level: 0.4, nearest: 0.55 }],
     },
   },
   /** Wide and dry. Hardly anyone is about, and they are far off. */

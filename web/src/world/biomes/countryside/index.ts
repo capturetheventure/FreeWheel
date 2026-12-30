@@ -1,8 +1,9 @@
 import { createGroundMaterial } from '../../materials';
 import { BIRCH, BUSH, LINDEN, OAK, PINE, SPRUCE } from '../../plants/species';
+import { PIED_COW, SHEEP_COAT } from '../../wildlife/coats';
 import type { Biome } from '../biome';
 import { plant } from './flora';
-import { countrysideLand } from './land';
+import { countrysideLand, onPasture } from './land';
 import { COUNTRYSIDE_LOOKS } from './looks';
 import { roadside } from './roadside';
 
@@ -32,5 +33,9 @@ export const countryside: Biome = {
     clouds: { heaped: 1, veils: 0.3, steps: 80 },
     hills: { radius: 900, always: false },
   },
+  livestock: [
+    { beast: 'cow', coat: PIED_COW, count: [5, 11], every: [520, 1300], nearest: 12, fenced: true, feeds: onPasture },
+    { beast: 'sheep', coat: SHEEP_COAT, count: [8, 17], every: [520, 1300], nearest: 11, fenced: true, feeds: onPasture },
+  ],
   looks: COUNTRYSIDE_LOOKS,
 };

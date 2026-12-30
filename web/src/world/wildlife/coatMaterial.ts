@@ -2,8 +2,8 @@ import {
   CustomBlending, DoubleSide, InterpolationSamplingMode, InterpolationSamplingType, LessDepth, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SrcColorFactor, Vector3, ZeroFactor, type Node,
 } from 'three/webgpu';
 import {
-  Fn, abs, attribute, buffer, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrixInverse, cameraWorldMatrix, color, cos, dot, float, int, max, mix, normalGeometry, normalize, positionGeometry, positionWorld, screenUV, sin,
-  smoothstep, texture, uniform, varying, vec2, vec3, vec4, viewZToPerspectiveDepth,
+  Fn, abs, attribute, buffer, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrixInverse, cameraWorldMatrix, color, cos, dot, float, int, max, mix, modelWorldMatrix, normalGeometry, normalize, positionGeometry, positionWorld, screenUV, sin,
+  smoothstep, texture, uniform, varying, vec2, vec3, vec4, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth,
 } from 'three/tsl';
 import type { Coat } from '../biomes/biome';
 import { shade, toView } from '../materials';
@@ -109,6 +109,16 @@ export function createCoatMaterial(coat: Coat, herd: Herd, textures: WorldTextur
     // Darker down the spine than on the flanks.
     const spine = smoothstep(0.3, 1, along.y).mul(smoothstep(0, 0.09, abs(at.x)).oneMinus());
     const result = back.mul(own.mul(5.3).fract().mul(0.24).add(0.88)).mul(spine.mul(-0.16).add(1.04)).toVar();
+    if (coat.patches !== undefined) {
+      // White where the noise says so, with firm edges; no two alike.
+      const patch = texture(textures.noise, vec2(at.z.mul(0.16).add(own.mul(17)), at.y.mul(0.13).add(at.x.mul(0.09)).add(own.mul(5)))).a;
+      result.assign(mix(result, color(coat.patches), smoothstep(0.52, 0.55, patch)));
+    }
+    if (coat.fleece) {
+      // Locks of wool, dark between them.
+      const lock = texture(textures.noise, vec2(at.z.mul(1.5).add(own), at.y.mul(1.5).add(at.x.mul(1.1)))).b;
+      result.mulAssign(shade(lock, 0.7));
+    }
     result.assign(mix(result, color(coat.tail), fur.y));
     result.assign(mix(result, color(coat.belly), smoothstep(0, 1, marks.x.add(uneven.mul(0.3)))));
     result.assign(mix(result, color(coat.face), marks.w.mul(0.75)));
@@ -151,14 +161,16 @@ export function createShadowMaterial(herd: Herd, { toSun, strength, reaching }: 
   material.positionNode = position.sub(ray.mul(above.div(max(dot(ray, upright), 0.08)))).add(vec3(0, LIFTED, 0));
   // Exactly the same depth for all layers, or some would get through and darken twice: that of the ground itself in this pixel.
   const still = (v: Vec3) => varying(v).setInterpolation(InterpolationSamplingType.FLAT, InterpolationSamplingMode.EITHER) as unknown as Vec3;
-  const [ground, up] = [still(foot.add(vec3(0, LIFTED, 0)) as unknown as Vec3), still(upright)];
-  material.depthNode = Fn(() => {
+  const [ground, up] = [still(modelWorldMatrix.mul(vec4(foot.add(vec3(0, LIFTED, 0)), 1)).xyz as unknown as Vec3), still(upright)];
+  material.depthNode = Fn((builder: { renderer: { reversedDepthBuffer: boolean } }) => {
     const seen = cameraProjectionMatrixInverse.mul(vec4(screenUV.x.mul(2).sub(1), screenUV.y.oneMinus().mul(2).sub(1), 1, 1)).toVar();
     // One metre deep, so that the way along it is the depth.
     const view = seen.xyz.div(seen.z.negate()).toVar();
     const way = cameraWorldMatrix.mul(vec4(view, 0)).xyz;
     const deep = dot(ground.sub(cameraPosition), up).div(dot(way, up));
-    return viewZToPerspectiveDepth(deep.negate() as never, cameraNear, cameraFar);
+    // Which way round depths run is up to the graphics card. The wrong way, shadows would lie over whatever is in front of them.
+    const toDepth = builder.renderer.reversedDepthBuffer ? viewZToReversedPerspectiveDepth : viewZToPerspectiveDepth;
+    return toDepth(deep.negate() as never, cameraNear, cameraFar);
   })();
   const sunny = strength * Math.max(toSun.y, 0.05);
   const left = SHADE.map((ambient) => ambient / (ambient + sunny / 5)) as [number, number, number];

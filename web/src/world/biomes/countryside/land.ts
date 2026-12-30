@@ -1,4 +1,5 @@
-import { farmland, woodland } from '../../landcover';
+import type { Ground } from '../../ground';
+import { cropAt, farmland, fieldEdge, woodland } from '../../landcover';
 import { clamp, fbm, ridged, smoothstep } from '../../noise';
 import type { Route } from '../../../route/route';
 import type { Land } from '../biome';
@@ -35,4 +36,11 @@ export function countrysideLand(_: Route, lowest: number, highest: number): Land
     farm: farmland,
     scree: () => 0,
   };
+}
+
+/** Open grass that nobody mows or ploughs. */
+export function onPasture(ground: Ground, x: number, y: number, z: number, flatness: number): boolean {
+  const wood = ground.wood(x, z, y, flatness);
+  if (wood > 0.25) return false;
+  return ground.farm(x, z, flatness, wood) < 0.2 || (cropAt(x, z) === 'pasture' && fieldEdge(x, z) > 1.5);
 }

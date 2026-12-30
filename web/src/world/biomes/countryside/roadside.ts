@@ -2,8 +2,10 @@ import { CLEAR } from '../../dimensions';
 import { cropAt, fieldEdge } from '../../landcover';
 import { fbm, hash2, smoothstep } from '../../noise';
 import { BIRCH, OAK } from '../../plants/species';
-import type { BuildingKind, RoadsideSite } from '../../roadside/plan';
+import { addFarmyard } from '../../roadside/farmyard';
+import type { RoadsideSite } from '../../roadside/plan';
 import type { Roadside } from '../biome';
+import { VILLAGE, villages } from './village';
 
 /** Steps between pauses: well below a millisecond's worth. */
 const PER_PAUSE = 40;
@@ -15,7 +17,9 @@ export const roadside: Roadside = {
   stone: { rock: 0x8d877b, wall: 0x9b9488 },
   snowPoles: () => Infinity,
   signs() {},
-  settle: hamlets,
+  *settle(site) {
+    yield* hamlets(site, yield* villages(site));
+  },
   *scatter(site) {
     yield* avenues(site);
     yield* bales(site);
@@ -23,28 +27,37 @@ export const roadside: Roadside = {
   },
 };
 
-/** Farms and houses in loose groups. */
-function* hamlets({ route, place }: RoadsideSite) {
+/** Farms and houses in loose groups, away from the villages. */
+function* hamlets(site: RoadsideSite, taken: readonly number[]) {
+  const { route, place } = site;
   for (let i = 0; i * 230 < route.length; i++) {
     yield;
     const dice = (salt: number) => hash2(i, 7, 400 + salt);
     if (dice(0) > 0.62) continue;
     const side = dice(1) < 0.5 ? -1 : 1;
     const at = (i + 0.2 + 0.6 * dice(2)) * 230;
-    const first: BuildingKind = dice(3) < 0.13 ? 'chapel' : 'house';
+    if (taken.some((village) => Math.abs(village - at) < VILLAGE + 60)) continue;
     // Fronts face the road, give or take.
     const facing = Math.round(dice(4) * 3) * (Math.PI / 2) + (dice(5) - 0.5) * 0.3;
     const across = 27 + 34 * dice(6);
-    if (!place(at, side * across, first, facing, dice(7))) continue;
-    if (dice(8) < 0.7) place(at + 24 + 8 * dice(9), side * (across + 12 * dice(10)), 'barn', facing + Math.PI / 2, dice(11));
+    // A church needs more room than a house.
+    if (dice(3) < 0.13 && place(at, side * (across + 6), 'church', facing, dice(7), 2.4)) continue;
+    const house = place(at, side * across, 'house', facing, dice(7));
+    if (!house) continue;
+    const barn = dice(8) < 0.7 ? place(at + 24 + 8 * dice(9), side * (across + 12 * dice(10)), 'barn', facing + Math.PI / 2, dice(11)) : null;
     if (dice(12) < 0.45) place(at - 26 - 10 * dice(13), side * (across + 6 + 14 * dice(14)), 'house', facing, dice(15));
+    yield;
+    addFarmyard(site, house, barn, (salt) => hash2(i, 9, 340 + salt));
   }
 }
 
 /** Rows of trees somebody planted. */
 function* avenues({ route, plan, beside, isClear, wooded, nearBuilding }: RoadsideSite) {
+  const churches = plan.buildings.filter((b) => b.kind === 'church');
   for (let i = 0; i * 13 < route.length; i++) {
     const at = i * 13;
+    // Nobody hides a church.
+    if (churches.some((c) => Math.abs(c.at - at) < 30)) continue;
     if (i % PER_PAUSE === 0) yield;
     const wish = fbm(at / 420 + 90, 1.7, 2);
     if (wish < 0.12) continue;

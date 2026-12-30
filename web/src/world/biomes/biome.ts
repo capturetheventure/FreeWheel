@@ -7,6 +7,7 @@ import type { Look, LookName } from '../look/looks';
 import type { RoadsideSite, Stretch } from '../roadside/plan';
 import type { SkyLight } from '../sky';
 import type { WorldTextures } from '../textures';
+import type { BeastName } from '../wildlife/beasts';
 
 /**
  * Everything that makes one kind of landscape different from another. The rest
@@ -29,6 +30,8 @@ export interface Biome {
   atmosphere: Atmosphere;
   /** Kangaroos, where they live. */
   wildlife?: Wildlife;
+  /** Animals that graze beside the road and stay there. */
+  livestock?: readonly Livestock[];
   looks: Record<LookName, Look>;
 }
 
@@ -215,7 +218,23 @@ export interface Wildlife {
   firm(ground: Ground, x: number, y: number, z: number): boolean;
 }
 
-/** Colours of a kangaroo. */
+/** Cows, sheep and emus, see `wildlife/herds.ts`. */
+export interface Livestock {
+  beast: BeastName;
+  coat: Coat;
+  /** How many stand together, at least and at most. */
+  count: readonly [number, number];
+  /** Metres along the route from one herd to the next. The same for all of a landscape. */
+  every: readonly [number, number];
+  /** No closer to the middle of the road, metres. */
+  nearest: number;
+  /** Whether they are only kept behind a fence or a wall. */
+  fenced: boolean;
+  /** Whether that is a place for them. `flatness` is the vertical part of the normal. */
+  feeds(ground: Ground, x: number, y: number, z: number, flatness: number): boolean;
+}
+
+/** Colours of an animal. */
 export interface Coat {
   /** Along the back, and those of one that is as different from it as they get. */
   back: readonly [number, number];
@@ -230,6 +249,10 @@ export interface Coat {
   /** Relative to a red kangaroo: thickness of the body, and its size. */
   build: number;
   size: number;
+  /** Colour of large patches. */
+  patches?: number;
+  /** Whether it has wool. */
+  fleece?: boolean;
 }
 
 // --- Air --------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 import { CLEAR } from '../../dimensions';
+import type { Route } from '../../../route/route';
 import { fbm, hash2, mix, smoothstep } from '../../noise';
+import { layTrack } from '../../roadside/farmyard';
 import type { BuildingKind, RoadsideSite } from '../../roadside/plan';
 import type { Roadside } from '../biome';
 
@@ -17,15 +19,17 @@ export const roadside: Roadside = {
   // Where the wind has nothing to stop it.
   snowPoles: (treeline) => treeline - 90,
   signs,
-  settle: huts,
+  *settle(site) {
+    yield* refuge(site);
+    yield* huts(site);
+  },
   scatter: boulders,
 };
 
 /** The pass has its name and height on a board, and hairpins are numbered. */
 function signs({ route, hairpins, addSign }: RoadsideSite) {
   const height = (at: number) => route.sample(at).elevation;
-  let highest = 0;
-  for (let at = 0; at < route.length; at += 10) if (height(at) > height(highest)) highest = at;
+  const highest = summitOf(route);
   addSign(highest, 'summit', `${passName(route.name)}|${Math.round(height(highest))} m`);
   hairpins.forEach((at, i) => addSign(at, 'hairpin', `${i + 1}|${Math.round(height(at))} m`));
 }
@@ -33,6 +37,60 @@ function signs({ route, hairpins, addSign }: RoadsideSite) {
 /** The route's name if it is that of a pass, and not of somebody's Sunday ride. */
 const passName = (name: string): string =>
   name.length <= 24 && /\b(pass|passo|col|colle|puerto|sella|sattel)\b|joch\b|pass\b/i.test(name) ? name : 'Pass';
+
+function summitOf(route: Route): number {
+  let highest = 0;
+  let top = -Infinity;
+  for (let at = 0; at < route.length; at += 10) {
+    const { elevation } = route.sample(at);
+    if (elevation > top) [highest, top] = [at, elevation];
+  }
+  return highest;
+}
+
+/** How far from the highest point a refuge may stand, metres along the road. */
+export const NEAR_SUMMIT = 1500;
+/** Radius of the ground that is levelled for it, and how far that may fall before. */
+const PLOT = 14;
+const FALL = 7.5;
+/** From the end of its track to its middle. */
+const BEHIND = 12;
+
+/**
+ * A refuge as close to the top of the pass as there is room for it, at the height of the road or
+ * above, where it is seen. Nothing is level up here, so the slope is dug away and filled up for it.
+ */
+function* refuge(site: RoadsideSite) {
+  const { route, ground, plan, beside, place, wooded } = site;
+  const top = summitOf(route);
+  const dice = (salt: number) => hash2(Math.round(top), salt, 760);
+  const first = dice(1) < 0.5 ? -1 : 1;
+  for (let off = 0; off <= NEAR_SUMMIT; off += 15) {
+    yield;
+    for (const at of off === 0 ? [top] : [top + off, top - off]) {
+      if (at < 0 || at > route.length || route.before(at)) continue;
+      for (const [out, side] of [36, 44, 54].flatMap((out) => [[out, first], [out, -first]] as const)) {
+        const middle = beside(at, side * out);
+        // Its banks must end before those of any road.
+        if (ground.roadDistance(middle.x, middle.z) < PLOT + 21) continue;
+        const end = beside(at, side * (out - BEHIND));
+        const y = ground.height(end.x, end.z);
+        if (y < middle.y - 1.2) continue;
+        if (ground.scree(middle.x, middle.z, y) > 0.5 || wooded(middle) > 0.35) continue;
+        const uneven = Array.from({ length: 8 }, (_, k) => {
+          const a = (k / 8) * Math.PI * 2;
+          return Math.abs(ground.height(middle.x + Math.cos(a) * PLOT, middle.z + Math.sin(a) * PLOT) - y);
+        });
+        if (Math.max(...uneven) > FALL || !layTrack(site, at, side * (out - BEHIND), 4)) continue;
+        ground.grade({ from: { x: end.x, y, z: end.z }, to: { x: middle.x, y, z: middle.z }, half: 11, yard: PLOT });
+        // Its terrace looks at the road.
+        if (place(at, side * out, 'refuge', (side * Math.PI) / 2, dice(3), 2.4)) return;
+        plan.tracks.pop();
+        return;
+      }
+    }
+  }
+}
 
 /** Hay is made on the meadows below; above the trees there are only huts and chapels. */
 function* huts({ route, ground, place }: RoadsideSite) {

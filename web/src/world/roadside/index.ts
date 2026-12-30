@@ -42,9 +42,11 @@ import { SHADOW_LAYERS } from '../shadows';
 import type { WorldTextures } from '../textures';
 import { addBuilding } from './buildings';
 import { addDeck } from './decks';
+import { local } from './farmyard';
 import { fillKangaroo } from './kangarooSign';
 import type { Post, RoadsidePlan, Sign, Spot, Stretch } from './plan';
 import { ShapeBuilder, SURFACE } from './shapes';
+import { addThing, addTrack } from './yard';
 
 /** Everything beside the road is built and dropped in stretches this long. */
 const SECTION = 400;
@@ -69,6 +71,7 @@ interface Site {
   ground: Ground;
   clear: Clearances;
   stone: { rock: Color; wall: Color };
+  gravel: Color;
   posts: Biome['roadside']['posts'];
   warnings: Biome['roadside']['warnings'];
   /** Height of the ground at a spot beside the road, on the verge or past it. */
@@ -86,12 +89,13 @@ export function createRoadside(route: Route, ground: Ground, plan: RoadsidePlan,
   const object = new Group();
   object.name = 'roadside';
   const material = createRoadsideMaterial(textures);
-  const { road: { halfWidth }, roadside: { stone, posts, warnings } } = ground.biome;
+  const { road: { halfWidth, gravel }, roadside: { stone, posts, warnings } } = ground.biome;
   const site: Site = {
     route,
     ground,
     clear: clearances(halfWidth),
     stone: { rock: new Color(stone.rock), wall: new Color(stone.wall) },
+    gravel: new Color(gravel[1]),
     posts,
     warnings,
     footing: (spot, across) => spot.y + Math.max(-ROAD_CLEARANCE, vergeHeight(across, halfWidth)),
@@ -117,6 +121,12 @@ export function createRoadside(route: Route, ground: Ground, plan: RoadsidePlan,
     });
   }
 
+  /** The ground around something, in its own frame. */
+  const footingOf = (spot: Spot) => (u: number, v: number) => {
+    const [x, z] = local(spot, u, v);
+    return ground.height(x, z) - spot.y;
+  };
+
   function build(section: Section): Group {
     const { middle, from, to } = section;
     const here = <T extends Spot>(spots: readonly T[]) => spots.filter((s) => s.at >= from && s.at < to);
@@ -136,7 +146,10 @@ export function createRoadside(route: Route, ground: Ground, plan: RoadsidePlan,
     for (const wall of parts(plan.walls)) addWall(shapes, site, wall);
     for (const deck of plan.decks) if (deck.from >= from && deck.from < to) addDeck(shapes, route, ground, deck, CONCRETE);
     for (const wall of parts(plan.retaining)) addRetainingWall(shapes, site, wall);
-    for (const building of here(plan.buildings)) addBuilding(shapes, building);
+    for (const building of here(plan.buildings)) addBuilding(shapes, building, footingOf(building));
+    for (const thing of here(plan.things)) addThing(shapes, thing, footingOf(thing));
+    for (const track of plan.tracks) if (track.at >= from && track.at < to) addTrack(shapes, track, site.gravel, ground.height);
+    for (const pavement of plan.pavements) addPavement(shapes, site, pavement, from, to);
     for (const rock of here(plan.rocks)) {
       const shape = rocks[rock.shape]!;
       const tint = site.stone.rock.clone().multiplyScalar(0.85 + 0.3 * hash2(Math.round(rock.x), Math.round(rock.z), 3));
@@ -302,6 +315,19 @@ function addRail(shapes: ShapeBuilder, { route, clear, footing }: Site, rail: St
     shapes.stand(f.x + f.outX * 0.09, f.y, f.z + f.outZ * 0.09, f.heading);
     shapes.box(0, -0.4, 0, 0.09, 0.4 + 0.72 * f.lift, 0.12, GALVANISED, SURFACE.metal);
   });
+}
+
+/** From its kerb to where it ends in the grass, metres beyond the asphalt and above it. */
+const PAVING = [[0.08, -0.2], [0.08, 0.11], [0.26, 0.12], [1.75, 0.14], [1.95, -0.75]] as const;
+
+function addPavement(shapes: ShapeBuilder, { route, ground, stone }: Site, pavement: Stretch, from: number, to: number): void {
+  const part = { ...pavement, from: Math.max(pavement.from, from), to: Math.min(pavement.to, to) };
+  if (part.to - part.from < 0.5) return;
+  const frames = framesAlong(route, part, ground.biome.road.halfWidth, 2, (spot) => spot.y);
+  // It comes up out of the ground at both ends.
+  for (const f of frames) f.y -= 0.25 * Math.max(1 - Math.min(f.at - pavement.from, pavement.to - f.at) / 2, 0);
+  shapes.sweep(frames, PAVING.slice(0, 3), CONCRETE, SURFACE.stone);
+  shapes.sweep(frames, PAVING.slice(2), stone.wall, SURFACE.masonry);
 }
 
 function addFence(shapes: ShapeBuilder, { route, ground }: Site, fence: Stretch): void {
@@ -665,6 +691,7 @@ function createRoadsideMaterial(textures: WorldTextures): MeshStandardNodeMateri
   const metal = is(SURFACE.metal);
   const glass = is(SURFACE.glass);
   const straw = is(SURFACE.straw);
+  const gravel = is(SURFACE.gravel);
 
   material.colorNode = Fn(() => {
     const factor = float(1).toVar();
@@ -672,6 +699,7 @@ function createRoadsideMaterial(textures: WorldTextures): MeshStandardNodeMateri
     factor.mulAssign(mix(float(1), wood.b.mul(1.1).add(0.5), boards));
     factor.mulAssign(mix(float(1), wood.r.mul(0.5).add(wood.b).add(0.25), straw));
     factor.mulAssign(mix(float(1), stain.mul(0.3).add(0.84), plaster.add(metal.mul(0.8))));
+    factor.mulAssign(mix(float(1), texture(textures.gravel, p.div(2.2)).b.mul(1.1).add(0.35).mul(stain.mul(0.5).add(0.75)), gravel));
     // Squared blocks in courses of 28 cm, no two of one shade, with open joints.
     const course = p.y.div(0.28);
     const line = course.floor();

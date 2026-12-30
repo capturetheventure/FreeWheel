@@ -1,5 +1,6 @@
 import type { Ground } from '../../ground';
 import { hash2, mix, noise2, randomStream } from '../../noise';
+import { headlands, LIGHT_RADIUS } from './headlands';
 import type { CoastLand } from './land';
 
 /**
@@ -38,6 +39,7 @@ const PER_PAUSE = 60;
 export function* placeRocks(ground: Ground, land: CoastLand, box: readonly [number, number, number, number]): Generator<void, Rock[]> {
   const { shore } = land;
   const rocks: Rock[] = [];
+  const lights = yield* headlands(ground);
   // Near the road to the centimetre, further off as the shore knows it.
   const fromRoad = (x: number, z: number) => Math.max(ground.roadDistance(x, z), Math.abs(shore.landward(x, z)) - 30);
   const add = (rock: Omit<Rock, 'y' | 'far'>, sunk: number) => {
@@ -48,6 +50,7 @@ export function* placeRocks(ground: Ground, land: CoastLand, box: readonly [numb
     const [long, wide, tall] = [rock.long * grow ** 0.7, rock.wide * grow ** 0.7, rock.tall * grow];
     const far = fromRoad(rock.x, rock.z);
     if (far < Math.max(long, wide) * 1.2 + CAMERA || Math.max(long, tall) < far * SMALLEST) return;
+    if (lights.some((light) => Math.hypot(light.x - rock.x, light.z - rock.z) < LIGHT_RADIUS + Math.max(long, wide) * 1.1)) return;
     rocks.push({ ...rock, far, long, wide, tall, y: bottom + tall * sunk });
   };
   const heap = (x: number, z: number, largest: number, count: number, seed: number) => {

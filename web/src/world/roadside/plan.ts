@@ -7,6 +7,7 @@ import { rideSide } from '../road/shape';
 import { atOnce } from '../slices';
 import type { Obstacles, PlantedTree } from '../plants/placement';
 import { onDeck, planDecks, type Deck } from './decks';
+import { nearTrack, THING_RADIUS } from './farmyard';
 
 /**
  * What stands beside the road and where, worked out once per route. Only plain
@@ -31,13 +32,38 @@ export interface Stretch {
   to: number;
 }
 
-export type BuildingKind = 'house' | 'barn' | 'chapel' | 'hut' | 'hay barn' | 'shrine';
+export type BuildingKind = 'house' | 'barn' | 'church' | 'hut' | 'hay barn' | 'shrine' | 'refuge' | 'roadhouse' | 'lighthouse';
 
 export interface Building extends Spot {
   kind: BuildingKind;
   /** 0 to 1, picks colours. */
   tone: number;
 }
+
+export type ThingKind = 'tractor' | 'trailer' | 'woodpile' | 'trough' | 'garden' | 'lamp';
+
+/** What stands about on a farm or in a village. */
+export interface Thing extends Spot {
+  kind: ThingKind;
+  tone: number;
+}
+
+/** A way from the road to a house. `at` is where along the route it leaves. */
+export interface Track {
+  at: number;
+  /** In a straight line, from the edge of the asphalt. */
+  points: { x: number; y: number; z: number }[];
+  /** Ground worn bare at its end. */
+  yard: { x: number; z: number; radius: number } | null;
+}
+
+/** Raised and paved, along a village street. */
+export interface Pavement extends Stretch {
+  /** Along its middle, every metre and a half. */
+  points: { x: number; z: number }[];
+}
+
+export type YardSite = Pick<RoadsidePlan, 'tracks' | 'things' | 'buildings'>;
 
 export interface Sign extends Spot {
   text: string;
@@ -73,6 +99,9 @@ export interface RoadsidePlan {
   chevrons: (Spot & { turn: -1 | 1 })[];
   signs: Sign[];
   buildings: Building[];
+  tracks: Track[];
+  things: Thing[];
+  pavements: Pavement[];
   bales: Spot[];
   rocks: Rock[];
   avenues: PlantedTree[];
@@ -80,7 +109,7 @@ export interface RoadsidePlan {
 
 /** Ground radius each kind needs to itself. */
 export const BUILDING_RADIUS: Record<BuildingKind, number> = {
-  house: 8.5, barn: 12, chapel: 7.5, hut: 9.5, 'hay barn': 5.5, shrine: 5,
+  house: 8.5, barn: 12, church: 14.2, hut: 9.5, 'hay barn': 5.5, shrine: 5, refuge: 13, roadhouse: 14, lighthouse: 11.5,
 };
 
 /** Route distance between the places where guard rails and fences are decided. */
@@ -89,6 +118,13 @@ const STEP = 4;
 const DROP_AT = 17;
 /** Places looked at before the work can be interrupted: well below a millisecond's worth each. */
 const PER_STEP = 40;
+
+/** Metres that stay free between a building and the road's centre, and between two buildings. */
+export interface Closeness {
+  road: number;
+  apart: number;
+}
+const LOOSE: Closeness = { road: CLEAR.building, apart: 3 };
 
 /** What a biome gets to add its own things to the plan. */
 export interface RoadsideSite {
@@ -104,6 +140,7 @@ export interface RoadsideSite {
   isClear(spot: Spot, distance: number): boolean;
   wooded(spot: Spot): number;
   flatness(spot: Spot): number;
+  /** Near a building, or what belongs to one. */
   nearBuilding(x: number, z: number, radius: number): boolean;
   /** Whether there is masonry there. */
   retained(at: number, side: number): boolean;
@@ -111,9 +148,10 @@ export interface RoadsideSite {
   addSign(at: number, kind: Sign['kind'], text: string): void;
   /**
    * Puts up a building if there is room for it on open, fairly level ground.
-   * `turn` is relative to the road, `uneven` how far the ground may fall across it.
+   * `turn` is relative to the road, `uneven` how far the ground may fall across it, `close`
+   * how near to the road and to each other buildings may stand: in a village, nearer.
    */
-  place(at: number, across: number, kind: BuildingKind, turn: number, dice: number, uneven?: number): boolean;
+  place(at: number, across: number, kind: BuildingKind, turn: number, dice: number, uneven?: number, close?: Closeness): Building | null;
 }
 
 export const planRoadside = (route: Route, ground: Ground): RoadsidePlan =>
@@ -255,7 +293,7 @@ export function* planRoadsideInSteps(route: Route, ground: Ground): Generator<vo
   }
 
   const plan: RoadsidePlan = {
-    decks, posts, rails, retaining, chevrons, fences: [], walls: [], signs: [], buildings: [], bales: [], rocks: [], avenues: [],
+    decks, posts, rails, retaining, chevrons, fences: [], walls: [], signs: [], buildings: [], tracks: [], things: [], pavements: [], bales: [], rocks: [], avenues: [],
   };
   const addSign = (at: number, kind: Sign['kind'], text: string) => {
     // Move along a little if the spot isn't free.
@@ -271,15 +309,15 @@ export function* planRoadsideInSteps(route: Route, ground: Ground): Generator<vo
   };
   const wooded = (spot: Spot) =>
     ground.wood(spot.x, spot.z, ground.height(spot.x, spot.z), flatness(ground, spot.x, spot.z));
-  const place = (at: number, across: number, kind: BuildingKind, turn: number, dice: number, uneven = 2) => {
+  const place = (at: number, across: number, kind: BuildingKind, turn: number, dice: number, uneven = 2, close = LOOSE) => {
     const spot = beside(at, across);
     const radius = BUILDING_RADIUS[kind];
-    if (route.before(at)) return false;
-    if (ground.roadDistance(spot.x, spot.z) < CLEAR.building + radius) return false;
-    if (wooded(spot) > 0.35) return false;
-    if (ground.scree(spot.x, spot.z, ground.height(spot.x, spot.z)) > 0.5) return false;
-    if (plan.buildings.some((b) => Math.hypot(b.x - spot.x, b.z - spot.z) < radius + BUILDING_RADIUS[b.kind] + 3)) {
-      return false;
+    if (route.before(at)) return null;
+    if (ground.roadDistance(spot.x, spot.z) < close.road + radius) return null;
+    if (wooded(spot) > 0.35) return null;
+    if (ground.scree(spot.x, spot.z, ground.height(spot.x, spot.z)) > 0.5) return null;
+    if (plan.buildings.some((b) => Math.hypot(b.x - spot.x, b.z - spot.z) < radius + BUILDING_RADIUS[b.kind] + close.apart)) {
+      return null;
     }
     let low = Infinity;
     let high = -Infinity;
@@ -289,13 +327,16 @@ export function* planRoadsideInSteps(route: Route, ground: Ground): Generator<vo
       low = Math.min(low, h);
       high = Math.max(high, h);
     }
-    if (high - low > uneven) return false;
+    if (high - low > uneven) return null;
     // The floor is at the uphill side; the foundation reaches down to the other.
-    plan.buildings.push({ ...spot, y: high - 0.15, heading: spot.heading + turn, kind, tone: dice });
-    return true;
+    const building: Building = { ...spot, y: high - 0.15, heading: spot.heading + turn, kind, tone: dice };
+    plan.buildings.push(building);
+    return building;
   };
   const nearBuilding = (x: number, z: number, radius: number) =>
-    plan.buildings.some((b) => Math.hypot(b.x - x, b.z - z) < BUILDING_RADIUS[b.kind] + radius);
+    plan.buildings.some((b) => Math.hypot(b.x - x, b.z - z) < BUILDING_RADIUS[b.kind] + radius) ||
+    plan.things.some((t) => Math.hypot(t.x - x, t.z - z) < THING_RADIUS[t.kind] + radius) ||
+    nearTrack(plan, x, z, radius);
   const site: RoadsideSite = {
     route, ground, plan, beside, isClear, wooded, nearBuilding, retained, addSign, place,
     hairpins: hairpins(curvature),
@@ -403,6 +444,12 @@ export function createObstacles(plan: RoadsidePlan): Obstacles {
     }
   };
   for (const b of plan.buildings) add(b.x, b.z, BUILDING_RADIUS[b.kind]);
+  for (const t of plan.things) add(t.x, t.z, THING_RADIUS[t.kind]);
+  for (const { points, yard } of plan.tracks) {
+    for (const p of points) add(p.x, p.z, 1.5);
+    if (yard) add(yard.x, yard.z, yard.radius);
+  }
+  for (const { points } of plan.pavements) for (const p of points) add(p.x, p.z, 1);
   for (const s of plan.signs) add(s.x, s.z, 1);
   for (const c of plan.chevrons) add(c.x, c.z, 0.8);
   for (const b of plan.bales) add(b.x, b.z, 1);

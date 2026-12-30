@@ -1,9 +1,8 @@
-import { Box3, BufferAttribute, BufferGeometry, IcosahedronGeometry, Vector3 } from 'three/webgpu';
-import { cone, ellipsoid, solidDistance, type Group, type Primitive, type Solid } from '../../rider/figure/solid';
-import { meshingSolid } from '../../rider/figure/surface';
-import { indexAttribute } from '../../rider/mesh/builder';
-import { clamp, mix, smoothstep } from '../noise';
+import { Box3, IcosahedronGeometry, Vector3, type BufferGeometry } from 'three/webgpu';
+import { cone, ellipsoid, type Group, type Primitive, type Solid } from '../../rider/figure/solid';
+import { mix, smoothstep } from '../noise';
 import { BONES, createSkeleton, LENGTH, MODELLED, solve, type BoneName, type Skeleton } from './pose';
+import { growSkin, type Marks, type Skin } from './skin';
 
 /**
  * The body of a kangaroo as one skin, made of soft solids melted together like the
@@ -131,87 +130,16 @@ export function shapeOf(skeleton: Skeleton, build: number, thinnest: number): So
   return { groups: [trunk, tail, legs, head, arms] };
 }
 
-class Skin {
-  readonly position: number[] = [];
-  readonly normal: number[] = [];
-  readonly bones: number[] = [];
-  readonly weights: number[] = [];
-  readonly coat: number[] = [];
-  readonly fur: number[] = [];
-  readonly index: number[] = [];
-
-  /** Adds triangles that move with one bone. */
-  rigid(points: readonly Vector3[], normals: readonly Vector3[], index: readonly number[], bone: BoneName, coat: (at: number) => number[], fur: number[]): void {
-    const first = this.position.length / 3;
-    points.forEach((p, i) => {
-      this.position.push(p.x, p.y, p.z);
-      this.normal.push(...normals[i]!.toArray());
-      this.bones.push(BONES.indexOf(bone), 0, 0);
-      this.weights.push(1, 0, 0);
-      this.coat.push(...coat(i));
-      this.fur.push(...fur);
-    });
-    for (const i of index) this.index.push(first + i);
-  }
-
-  build(): BufferGeometry {
-    const geometry = new BufferGeometry();
-    const put = (name: string, values: number[], size: number) => geometry.setAttribute(name, new BufferAttribute(new Float32Array(values), size));
-    put('position', this.position, 3);
-    put('normal', this.normal, 3);
-    put('bones', this.bones, 3);
-    put('weights', this.weights, 3);
-    put('coat', this.coat, 4);
-    put('fur', this.fur, 4);
-    geometry.setIndex(indexAttribute(this.index, this.position.length / 3));
-    return geometry;
-  }
-}
-
 /** Takes a tenth of a second at the finest, so it can be interrupted. */
 export function* growingKangaroo(build: number, { cell, thinnest, fine }: Detail): Generator<void, BufferGeometry> {
   const skeleton = modelled();
-  const solid = shapeOf(skeleton, build, thinnest);
-  const bounds = new Box3(new Vector3(-0.3, -0.04, -1.25), new Vector3(0.3, 1.32, 0.95));
-  const { positions, normals, indices } = yield* meshingSolid(solid, bounds, cell);
-  const skin = new Skin();
-  for (const v of positions) skin.position.push(v);
-  for (const v of normals) skin.normal.push(v);
-  for (const i of indices) skin.index.push(i);
-
-  const parts = solid.groups.flatMap((group) => group.parts);
-  const nearest = new Float64Array(BONES.length);
-  const [p, n] = [new Vector3(), new Vector3()];
-  for (let i = 0; i < positions.length; i += 3) {
-    if (i % 192 === 0) yield;
-    p.fromArray(positions, i);
-    n.fromArray(normals, i);
-    nearest.fill(Infinity);
-    for (const { bone, primitive } of parts) nearest[bone] = Math.min(nearest[bone]!, primitive.distance(p.x, p.y, p.z));
-    const own = nearest.indexOf(Math.min(...nearest));
-    const name = BONES[own]!;
-    const movers = [[own, 1] as [number, number]];
-    for (const other of NEXT_TO[name]) {
-      const bone = BONES.indexOf(other);
-      const over = Math.min(HANDOVER[name], HANDOVER[other]);
-      const share = clamp(1 - (nearest[bone]! - nearest[own]!) / over, 0, 1);
-      if (share > 0) movers.push([bone, share * share * (3 - 2 * share)]);
-    }
-    movers.sort((a, b) => b[1] - a[1]);
-    movers.length = Math.min(movers.length, 3);
-    const sum = movers.reduce((s, [, w]) => s + w, 0);
-    for (let k = 0; k < 3; k++) {
-      skin.bones.push(movers[k]?.[0] ?? 0);
-      skin.weights.push((movers[k]?.[1] ?? 0) / sum);
-    }
-    const hidden = [0.05, 0.14].reduce((h, d, k) => h + (k === 0 ? 0.4 : 0.6) * clamp(1 - solidDistance(solid, p.x + n.x * d, p.y + n.y * d, p.z + n.z * d) / d - 0.06, 0, 1), 0);
-    // Where bones share a place, so do their marks: no border runs along a joint.
-    const marks = new Float64Array(7);
-    for (const [bone, weight] of movers) markings(skeleton, BONES[bone]!, p, n).forEach((mark, k) => (marks[k]! += (mark * weight) / sum));
-    const [belly, dark, cheek, face, tail, shine, turn] = marks as unknown as Marks;
-    skin.coat.push(belly, dark, cheek, face);
-    skin.fur.push(1 - 0.85 * hidden, tail, shine, turn);
-  }
+  const skin = yield* growSkin({
+    solid: shapeOf(skeleton, build, thinnest),
+    bounds: new Box3(new Vector3(-0.3, -0.04, -1.25), new Vector3(0.3, 1.32, 0.95)),
+    cell,
+    bones: BONES.map((name) => ({ nextTo: NEXT_TO[name].map((other) => BONES.indexOf(other)), handover: HANDOVER[name] })),
+    marks: (bone, p, n) => markings(skeleton, BONES[bone]!, p, n),
+  });
   addEars(skin, skeleton, fine);
   if (fine) addEyes(skin, skeleton);
   return skin.build();
@@ -225,9 +153,6 @@ function inBone(skeleton: Skeleton, bone: BoneName, p: Vector3): typeof local {
   local.over = -s * (p.z - z) + c * (p.y - y);
   return local;
 }
-
-/** Belly, dark, cheek, face, tail, shine and turn, as in the attributes `coat` and `fur`. */
-type Marks = [number, number, number, number, number, number, number];
 
 /** Which part of the coat a point has if it belongs to a bone. */
 function markings(skeleton: Skeleton, bone: BoneName, p: Vector3, n: Vector3): Marks {
@@ -322,7 +247,7 @@ function addEars(skin: Skin, skeleton: Skeleton, fine: boolean): void {
           index.push(...(face > 0 ? quad : quad.reverse()));
         }
       }
-      skin.rigid(points, normals, index, 'ears', (i) => (face > 0 ? [0.75 * (1 - 0.4 * Math.abs(shares[i]!)), 0, 0, 0.1] : [0, 0, 0, 0.45]), [face > 0 ? 0.62 : 1, 0, 0, 1]);
+      skin.rigid(points, normals, index, BONES.indexOf('ears'), (i) => (face > 0 ? [0.75 * (1 - 0.4 * Math.abs(shares[i]!)), 0, 0, 0.1] : [0, 0, 0, 0.45]), [face > 0 ? 0.62 : 1, 0, 0, 1]);
     }
   }
 }
@@ -333,6 +258,6 @@ function addEyes(skin: Skin, skeleton: Skeleton): void {
   for (const side of [1, -1]) {
     const middle = on('head', 0.068, 0.017, 0.037 * side);
     const normals = Array.from({ length: ball.count }, (_, i) => new Vector3().fromBufferAttribute(ball, i));
-    skin.rigid(normals.map((v) => v.clone().multiplyScalar(0.0115).add(middle)), normals, normals.map((_, i) => i), 'head', () => [0, 1, 0, 0], [1, 0, 1, 1]);
+    skin.rigid(normals.map((v) => v.clone().multiplyScalar(0.0115).add(middle)), normals, normals.map((_, i) => i), BONES.indexOf('head'), () => [0, 1, 0, 0], [1, 0, 1, 1]);
   }
 }

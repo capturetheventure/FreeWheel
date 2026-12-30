@@ -6,6 +6,7 @@ import { boundsOf } from './rocks';
 import { createShore, DEEPEST, remembered, type Shore } from './shore';
 
 export interface CoastLand extends Land {
+  route: Route;
   shore: Shore;
   /** x and z around the route with its shore. */
   bounds: [number, number, number, number];
@@ -118,6 +119,7 @@ export function coastLand(route: Route, lowest: number): CoastLand {
 
   const road = Array.from({ length: 200 }, (_, i) => route.sample((i / 199) * route.length)).map((s) => ({ x: s.east, z: -s.north }));
   return {
+    route,
     shore,
     bounds: boundsOf(road, 1300),
     sand,

@@ -9,6 +9,8 @@ import { createCoatMaterial, createShadowMaterial, Herd, type Sunshine } from '.
 import type { Mob } from './mobs';
 import { Kangaroo } from './roo';
 
+export { createGrazers } from './grazers';
+export { planHerds } from './herds';
 export { createPads, planMobs } from './mobs';
 
 /** From so far on they are smaller than a few pixels: they shrink to nothing up to there. */

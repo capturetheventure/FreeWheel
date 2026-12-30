@@ -1,5 +1,6 @@
 import { ALPINE_LOOKS } from './looks';
 import { DWARF_PINE, LARCH, PINE, SPRUCE } from '../../plants/species';
+import { ALPINE_COW } from '../../wildlife/coats';
 import type { Biome } from '../biome';
 import { createCrags } from './crags';
 import { plant, turf } from './flora';
@@ -33,5 +34,9 @@ export const alpine: Biome = {
     clouds: { heaped: 0.3, veils: 0.18, steps: 220 },
     hills: { radius: 2400, always: true },
   },
+  livestock: [{
+    beast: 'cow', coat: ALPINE_COW, count: [5, 10], every: [900, 1900], nearest: 12, fenced: false,
+    feeds: (ground, x, y, z, flatness) => ground.wood(x, z, y, flatness) < 0.2 && ground.scree(x, z, y) < 0.35,
+  }],
   looks: ALPINE_LOOKS,
 };

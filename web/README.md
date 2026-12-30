@@ -274,6 +274,16 @@ remove and free everything. The same route always gives the same world. Inside:
   by it, `roadside/plan.ts` sets posts, rails, signs, walls and buildings by the
   shape of the road. Both are plain functions with tests. How far things keep
   from the road is in `dimensions.ts` (`CLEAR`).
+- `roadside/` also has what is built. `walls.ts` has what buildings are put together from,
+  `church.ts` and `barn.ts` the two with the most to see, and `yard.ts` what stands about
+  on a farm. `farmyard.ts` decides where: a track from the road, for which the ground is dug
+  away or filled up (`Ground.grade`), a yard at its end, a garden and firewood by the house.
+  Each world has a landmark (`landmarks.ts`), on long routes one in each part (`stages.ts`):
+  a village round a church (`biomes/countryside/village.ts`), a refuge near the highest point,
+  for which the slope is levelled, a roadhouse, and a lighthouse where the sea is on most sides
+  (`biomes/coast/headlands.ts`). Where a route has no room for one, it has none.
+  All of a stretch of 400 m becomes one mesh, so detail costs triangles but no draw calls;
+  `farmyard.test.ts` holds each kind to a limit.
 - Trees are full models up to 30 m from the camera, simpler ones to 82 m, and
   pictures of themselves beyond, taken for each world (`plants/portraits.ts`). Pictures
   can't shade themselves, so their material paints it: dark away from the sun and
@@ -306,6 +316,11 @@ remove and free everything. The same route always gives the same world. Inside:
   vertex shader, so that all of them take three draw calls. Their shadow is the body
   pressed flat onto the ground: out there the maps are too coarse or too rarely redrawn.
   `freewheel.scene.getObjectByName('kangaroos').userData.mobs` lists them in the console.
+  Cows, sheep and emus stay where they are, so they need less: `herds.ts` finds them a pasture
+  that can be seen from the road, behind its fence where there is one, `beasts.ts` has their
+  bodies and stances with 11 bones each, and `grazers.ts` lets them feed, look up and swish
+  their tails. Skin, coat and shadow are the kangaroos' (`skin.ts`, `coatMaterial.ts`).
+  `getObjectByName('livestock').userData.herds` lists them.
 - All textures are generated. `assets.ts` has slots for real photographs (sky,
   surfaces, leaves): put a file into `public/world/`, name it there, done.
 
@@ -314,7 +329,8 @@ data and a few functions: the shape of the land and what covers it (`land`), whi
 plants grow where (`flora`), the road's width, wear and lines (`road`), barriers,
 walls, signs and buildings (`roadside`), the air (`atmosphere`), the material of the
 ground, its version of each look, and optionally `landmarks`, meshes of its own, a `sea`,
-and `wildlife`: which kangaroos live there, how far from the road, and on what ground.
+`wildlife`: which kangaroos live there, how far from the road, and on what ground, and
+`livestock`: the same for animals that stay where they are.
 The rest of the world asks the biome and never which one it is.
 
 - `countryside` has hills, fields and mixed woods. Where a route climbs, its roads run

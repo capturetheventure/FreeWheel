@@ -68,7 +68,7 @@ const HALF_WIDTH = 0.7;
 /** Steepest way they take, rise over run. */
 const STEEPEST = 0.42;
 /** From so far before and after they are seen past the bushes along the road, metres. */
-const SEEN_FROM = [-75, -60, -45, -32, -20, -8, 5] as const;
+export const SEEN_FROM = [-75, -60, -45, -32, -20, -8, 5] as const;
 /** Ways out, turned forward from straight away from the road: whoever rides on sees most of a flight that goes ahead. */
 const WAYS = [0.8, 0.6, 1, 0.35, 0, -0.35, -0.7] as const;
 /** No animal comes closer to the middle of any road. */
@@ -274,8 +274,8 @@ const SQUARE = 32;
 /** Plants reach this far at most. */
 export const WIDEST = 7;
 
-/** Whether something that reaches so far around it would stand in a mob's way. */
-export function createPads(mobs: readonly Mob[]): (x: number, z: number, reach: number) => boolean {
+/** Whether something that reaches so far around it would stand in the way of a mob or a herd. */
+export function createPads(mobs: readonly { strips: readonly Strip[] }[]): (x: number, z: number, reach: number) => boolean {
   const squares = new Map<string, Strip[]>();
   for (const strip of mobs.flatMap((mob) => mob.strips)) {
     const { ax, az, bx, bz, radius } = strip;

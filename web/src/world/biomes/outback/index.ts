@@ -1,5 +1,5 @@
 import { DESERT_OAK, GHOST_GUM, MULGA, SALTBUSH, SPINIFEX } from '../../plants/species';
-import { RED_KANGAROO } from '../../wildlife/coats';
+import { EMU_COAT, RED_KANGAROO } from '../../wildlife/coats';
 import type { Biome } from '../biome';
 import { createDomes } from './domes';
 import { plant, turf } from './flora';
@@ -36,5 +36,9 @@ export const outback: Biome = {
     coat: RED_KANGAROO, across: [9.5, 13.5], spread: 18,
     firm: (ground, x, _y, z) => (ground.land as OutbackLand).rock(x, z) < -15,
   },
+  livestock: [{
+    beast: 'emu', coat: EMU_COAT, count: [3, 6], every: [2100, 3900], nearest: 14, fenced: false,
+    feeds: (ground, x, _y, z) => (ground.land as OutbackLand).rock(x, z) < -15,
+  }],
   looks: OUTBACK_LOOKS,
 };

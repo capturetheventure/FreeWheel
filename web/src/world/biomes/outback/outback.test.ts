@@ -199,7 +199,8 @@ describe('the plain', () => {
 it('plans the roadside the same every time, with nothing on the road and no fences', () => {
   const plan = planRoadside(route, ground);
   expect(planRoadside(plainLap('outback'), createGround(plainLap('outback')))).toEqual(plan);
-  expect(plan.fences.length + plan.walls.length + plan.buildings.length).toBe(0);
+  expect(plan.fences.length + plan.walls.length).toBe(0);
+  expect(plan.buildings.map(({ kind }) => kind)).toEqual(['roadhouse']);
   expect(plan.signs.some(({ kind }) => kind === 'kangaroo')).toBe(true);
   expect(plan.rocks.some(({ shape: kind }) => kind === MOUND)).toBe(true);
   for (const rock of plan.rocks) {

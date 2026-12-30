@@ -1,23 +1,18 @@
 import { Color } from 'three/webgpu';
+import { barn } from './barn';
+import { church } from './church';
+import { lighthouse, refuge, roadhouse } from './landmarks';
 import type { Building } from './plan';
 import { SURFACE, type ShapeBuilder } from './shapes';
+import { DARK_TIMBER, FRAME, gabled, GLASS, PALE_STONE, STONE, TIMBER, type Footing } from './walls';
 
 const WALLS = [0xe9e2d2, 0xf0ead9, 0xe0cfae, 0xd9c4a2, 0xe6ddd0].map((c) => new Color(c));
 const ROOFS = [0x8c4a33, 0x7a4030, 0x6b4a3c, 0x5b5450, 0x95573b].map((c) => new Color(c));
 const SHUTTERS = [0x3f5a3c, 0x6b3a2c, 0x46586b, 0x5c4630].map((c) => new Color(c));
-const STONE = new Color(0x9a9184);
-const GLASS = new Color(0x1c2328);
-const FRAME = new Color(0xe8e5dc);
-const TIMBER = new Color(0x7b6247);
-const DARK_TIMBER = new Color(0x4f3d2c);
 const SHINGLES = [0x7d776d, 0x6b645a, 0x857a6b].map((c) => new Color(c));
 const SUNBURNT = [0x5a4331, 0x6d5039, 0x4b392b].map((c) => new Color(c));
-const PALE_STONE = new Color(0xb9b1a4);
 
-/** Foundations reach this far down, more than the ground may fall across a building. */
-const FOUNDATION = 2.6;
-
-export function addBuilding(shapes: ShapeBuilder, building: Building): void {
+export function addBuilding(shapes: ShapeBuilder, building: Building, footing: Footing): void {
   const { x, y, z, heading, kind, tone } = building;
   shapes.stand(x, y, z, heading);
   const pick = <T>(list: readonly T[], shift: number): T =>
@@ -25,10 +20,13 @@ export function addBuilding(shapes: ShapeBuilder, building: Building): void {
   const wall = pick(WALLS, 0);
   const roof = pick(ROOFS, 3);
   if (kind === 'house') house(shapes, wall, roof, pick(SHUTTERS, 1), tone);
-  else if (kind === 'barn') barn(shapes, roof);
-  else if (kind === 'chapel') chapel(shapes, wall, roof);
+  else if (kind === 'barn') barn(shapes, roof, tone);
+  else if (kind === 'church') church(shapes, Math.floor(tone * 997), tone, footing);
   else if (kind === 'hut') hut(shapes, pick(SUNBURNT, 0), pick(SHINGLES, 2), pick(SHUTTERS, 1));
   else if (kind === 'hay barn') hayBarn(shapes, pick(SUNBURNT, 1), pick(SHINGLES, 0));
+  else if (kind === 'refuge') refuge(shapes, tone);
+  else if (kind === 'roadhouse') roadhouse(shapes, tone, footing);
+  else if (kind === 'lighthouse') lighthouse(shapes);
   else shrine(shapes, pick(SHINGLES, 1));
 }
 
@@ -78,46 +76,8 @@ function shrine(shapes: ShapeBuilder, roof: Color): void {
   for (let i = 0; i < 4; i++) shapes.face([c[i]!, c[(i + 1) % 4]!, tip], roof, SURFACE.tiles);
 }
 
-/** Walls with gables at both ends, and a roof with overhanging eaves. */
-function gabled(
-  shapes: ShapeBuilder,
-  length: number,
-  depth: number,
-  eaves: number,
-  rise: number,
-  wall: Color,
-  surface: typeof SURFACE.plaster | typeof SURFACE.wood | typeof SURFACE.stone,
-  roof: Color,
-): void {
-  const a = length / 2;
-  const b = depth / 2;
-  shapes.box(0, -FOUNDATION, 0, length + 0.14, FOUNDATION + 0.45, depth + 0.14, STONE, SURFACE.stone);
-  shapes.face([[-a, 0.4, b], [a, 0.4, b], [a, eaves, b], [-a, eaves, b]], wall, surface);
-  shapes.face([[a, 0.4, -b], [-a, 0.4, -b], [-a, eaves, -b], [a, eaves, -b]], wall, surface);
-  shapes.face([[a, 0.4, b], [a, 0.4, -b], [a, eaves, -b], [a, eaves + rise, 0], [a, eaves, b]], wall, surface);
-  shapes.face([[-a, 0.4, -b], [-a, 0.4, b], [-a, eaves, b], [-a, eaves + rise, 0], [-a, eaves, -b]], wall, surface);
-
-  const over = 0.55;
-  const slope = rise / b;
-  const thick = 0.2;
-  const c = a + 0.45;
-  const e = b + over;
-  const low = eaves - over * slope + 0.06;
-  const top = eaves + rise + 0.06;
-  for (const s of [1, -1] as const) {
-    // Seen from outside, both roof halves run left to right along the eaves.
-    shapes.face([[-c * s, low + thick, e * s], [c * s, low + thick, e * s], [c * s, top + thick, 0], [-c * s, top + thick, 0]], roof, SURFACE.tiles);
-    shapes.face([[-c * s, low, e * s], [c * s, low, e * s], [c * s, low + thick, e * s], [-c * s, low + thick, e * s]], DARK_TIMBER, SURFACE.paint);
-    shapes.face([[c * s, low, e * s], [-c * s, low, e * s], [-c * s, top, 0], [c * s, top, 0]], DARK_TIMBER, SURFACE.wood);
-    for (const end of [1, -1] as const) {
-      const points = [[c * end, low, e * s], [c * end, top, 0], [c * end, top + thick, 0], [c * end, low + thick, e * s]] as const;
-      shapes.face(end * s > 0 ? points : [...points].reverse(), DARK_TIMBER, SURFACE.paint);
-    }
-  }
-}
-
 /** `side` 1 is the front (towards +z), -1 the back. */
-function window(shapes: ShapeBuilder, x: number, y: number, z: number, side: 1 | -1, shutter: Color | null): void {
+export function window(shapes: ShapeBuilder, x: number, y: number, z: number, side: 1 | -1, shutter: Color | null): void {
   const w = 0.95;
   const h = 1.25;
   const out = (d: number) => z + d * side;
@@ -148,39 +108,14 @@ function house(shapes: ShapeBuilder, wall: Color, roof: Color, shutter: Color, t
       if (i !== 0 || side === -1) window(shapes, x, 1.05, (side * depth) / 2, side, shutter);
     }
   }
+  // The gables have fewer: a pair on each floor would cost more than it shows.
+  for (const end of [1, -1] as const) {
+    shapes.within((end * length) / 2, 0, 0, (-end * Math.PI) / 2, () => {
+      for (const x of [-1.7, 1.7]) window(shapes, x, 3.45, 0, 1, null);
+      window(shapes, 0, 5.9, 0, 1, null);
+    });
+  }
   shapes.box(0, 0.3, depth / 2 + 0.03, 1.15, 2.25, 0.08, shutter, SURFACE.wood);
   shapes.box(0, 0, depth / 2 + 0.6, 1.8, 0.32, 1.2, STONE, SURFACE.stone);
   shapes.box(length * 0.27, 7.1, -0.9, 0.75, 2.4, 0.75, STONE, SURFACE.stone);
-}
-
-function barn(shapes: ShapeBuilder, roof: Color): void {
-  const length = 17;
-  const depth = 10;
-  gabled(shapes, length, depth, 4.6, 3.9, TIMBER, SURFACE.wood, roof);
-  // Stone up to hip height, and a double door.
-  shapes.box(0, 0, 0, length + 0.1, 1.3, depth + 0.1, STONE, SURFACE.stone);
-  for (const side of [1, -1] as const) {
-    shapes.box(1.5, 0.05, (side * depth) / 2, 4, 3.7, 0.24, DARK_TIMBER, SURFACE.wood);
-    shapes.box(1.5, 0.05, (side * depth) / 2, 0.09, 3.7, 0.3, TIMBER, SURFACE.wood);
-  }
-}
-
-function chapel(shapes: ShapeBuilder, wall: Color, roof: Color): void {
-  const length = 10;
-  gabled(shapes, length, 5.8, 4.4, 3.3, wall, SURFACE.plaster, roof);
-  for (const side of [1, -1] as const) {
-    for (const x of [-1, 1.2, 3.3]) window(shapes, x, 1.7, side * 2.9, side, null);
-  }
-  // Tower with a pointed roof.
-  const t = 1.6;
-  const x = -length / 2 - t + 0.2;
-  shapes.box(x, -FOUNDATION, 0, t * 2, FOUNDATION + 9.4, t * 2, wall, SURFACE.plaster);
-  const o = t + 0.25;
-  const tip = [x, 15.2, 0] as const;
-  const c = [[x - o, 9.3, o], [x + o, 9.3, o], [x + o, 9.3, -o], [x - o, 9.3, -o]] as const;
-  for (let i = 0; i < 4; i++) shapes.face([c[i]!, c[(i + 1) % 4]!, tip], roof, SURFACE.tiles);
-  for (const side of [1, -1] as const) {
-    shapes.box(x, 7.1, side * t, 0.8, 1.4, 0.08, DARK_TIMBER, SURFACE.wood);
-  }
-  shapes.box(x - t, 0.3, 0, 0.1, 2.3, 1.3, DARK_TIMBER, SURFACE.wood);
 }

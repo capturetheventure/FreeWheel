@@ -66,6 +66,13 @@ for your own routes that reach 1500 m with at least 400 m between their lowest a
 highest point. Saltbush Straight and Ember Dome lead through the Australian outback,
 Cuttlebone Coast and Lantern Head along a shore of white beaches and granite.
 
+Cows and sheep graze in the countryside, cows with bells in the mountains. Kangaroos live in the
+outback and on the coast, and emus in the outback.
+
+Each landscape has a landmark, on long routes more than one: a village that the road runs through,
+a refuge near the top of the pass, a roadhouse in the outback, a lighthouse on the coast. A route
+with no level ground beside the road may go without.
+
 You can choose the landscape of any route yourself, with **More** under the route; **Automatic** goes back to the above. A GPX file can also choose with
 `<extensions><biome>alpine</biome></extensions>` (or `countryside`, `outback`,
 `coast`) in its `<trk>`.

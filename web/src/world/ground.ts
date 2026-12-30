@@ -24,6 +24,18 @@ export interface Ground {
   /** How much of a place is loose stones, 0 to 1. */
   scree(x: number, z: number, y: number): number;
   land: Land;
+  /** Cuts or fills the land for a way that leads off the road. From then on `height` has it. */
+  grade(ramp: Ramp): void;
+}
+
+/** A straight way at an even slope, between banks. */
+export interface Ramp {
+  from: { x: number; y: number; z: number };
+  to: { x: number; y: number; z: number };
+  /** Half its width. */
+  half: number;
+  /** Radius of the level place at its end, if there is one. */
+  yard: number;
 }
 
 const SAMPLE_SPACING = 6;
@@ -181,7 +193,41 @@ export function createGround(route: Route): Ground {
     return slopeOn[i]!;
   }
 
+  const ramps = new Map<number, Ramp[]>();
+  function grade(ramp: Ramp): void {
+    // Banks reach a little further than the way itself.
+    const out = 12 + Math.max(ramp.yard, ramp.half);
+    const [a, b] = [ramp.from, ramp.to];
+    for (let i = Math.floor((Math.min(a.x, b.x) - out) / REACH); i * REACH <= Math.max(a.x, b.x) + out; i++) {
+      for (let j = Math.floor((Math.min(a.z, b.z) - out) / REACH); j * REACH <= Math.max(a.z, b.z) + out; j++) {
+        const key = cellKey(i, j);
+        ramps.set(key, [...(ramps.get(key) ?? []), ramp]);
+      }
+    }
+  }
+
   function height(x: number, z: number): number {
+    let y = shaped(x, z);
+    if (ramps.size === 0) return y;
+    for (const { from, to, half, yard } of ramps.get(cellKey(Math.floor(x / REACH), Math.floor(z / REACH))) ?? []) {
+      const [dx, dz] = [to.x - from.x, to.z - from.z];
+      const length2 = dx * dx + dz * dz;
+      const along = ((x - from.x) * dx + (z - from.z) * dz) / length2;
+      // Next to the road everything is level already.
+      if (along < 0) continue;
+      const t = Math.min(along, 1);
+      const beside = Math.hypot(x - from.x - dx * t, z - from.z - dz * t) - half;
+      const round = Math.hypot(x - to.x, z - to.z) - yard;
+      const outside = Math.max(Math.min(beside, round), 0);
+      if (outside > 12) continue;
+      const level = round < beside ? to.y : mix(from.y, to.y, t);
+      y = clamp(y, level - BANK * outside, level + BANK * outside);
+    }
+    return y;
+  }
+
+  /** The land with the road built through it. */
+  function shaped(x: number, z: number): number {
     const cx = Math.floor(x / REACH);
     const cz = Math.floor(z / REACH);
 
@@ -325,6 +371,7 @@ export function createGround(route: Route): Ground {
   return {
     biome,
     treeline: land.treeline,
+    grade,
     height,
     roadDistance,
     roadNear,

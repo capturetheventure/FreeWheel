@@ -12,10 +12,11 @@ export const SURFACE = {
   glass: 6,
   straw: 7,
   masonry: 8,
+  gravel: 9,
 } as const;
 export type Surface = (typeof SURFACE)[keyof typeof SURFACE];
 
-type Point = readonly [x: number, y: number, z: number];
+export type Point = readonly [x: number, y: number, z: number];
 
 /**
  * Collects simple shapes into one geometry, so a whole stretch of roadside is
@@ -44,6 +45,19 @@ export class ShapeBuilder {
     this.z = z - this.origin.z;
     this.cos = Math.cos(heading);
     this.sin = Math.sin(heading);
+    return this;
+  }
+
+  /** Has shapes drawn in a frame of their own, which stands at a place within the present one and is turned clockwise. */
+  within(x: number, y: number, z: number, turn: number, draw: () => void): this {
+    const { x: ox, y: oy, z: oz, cos, sin } = this;
+    this.x = ox + x * cos - z * sin;
+    this.y = oy + y;
+    this.z = oz + x * sin + z * cos;
+    this.cos = cos * Math.cos(turn) - sin * Math.sin(turn);
+    this.sin = sin * Math.cos(turn) + cos * Math.sin(turn);
+    draw();
+    Object.assign(this, { x: ox, y: oy, z: oz, cos, sin });
     return this;
   }
 
@@ -80,6 +94,47 @@ export class ShapeBuilder {
     this.face([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], color, surface);
     this.face([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], color, surface);
     this.face([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], color, surface);
+    return this;
+  }
+
+  /**
+   * A profile of radii and heights turned about an upright line, from below
+   * upwards; `soft` rounds its edges. `axis` lays it down along x or z instead.
+   */
+  lathe(
+    [x, y, z]: Point, profile: readonly (readonly [radius: number, up: number])[], sides: number,
+    color: Color, surface: Surface, { soft = false, axis = 'y' }: { soft?: boolean; axis?: 'x' | 'y' | 'z' } = {},
+  ): this {
+    const slopes = profile.slice(1).map(([r, h], i) => {
+      const [r0, h0] = profile[i]!;
+      const length = Math.hypot(r - r0, h - h0) || 1;
+      return [(h - h0) / length, (r0 - r) / length] as const;
+    });
+    const turned = (r: number, a: number, up: number): Point =>
+      axis === 'y' ? [Math.cos(a) * r, up, Math.sin(a) * r] : axis === 'x' ? [up, Math.cos(a) * r, Math.sin(a) * r] : [Math.cos(a) * r, Math.sin(a) * r, up];
+    const n = new Vector3();
+    let along = 0;
+    slopes.forEach((own, k) => {
+      const first = this.position.length / 3;
+      const [below, above] = [profile[k]!, profile[k + 1]!];
+      const length = Math.hypot(above[0] - below[0], above[1] - below[1]);
+      for (let i = 0; i <= sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        for (const [end, [r, up]] of [below, above].entries()) {
+          const next = soft ? (slopes[k + (end === 0 ? -1 : 1)] ?? own) : own;
+          const m = turned(own[0] + next[0], a, own[1] + next[1]);
+          n.set(m[0] * this.cos - m[2] * this.sin, m[1], m[0] * this.sin + m[2] * this.cos).normalize();
+          const p = turned(r, a, up);
+          this.vertex(this.toWorld([x + p[0], y + p[1], z + p[2]]), n, color, a * Math.max(below[0], above[0]), along + end * length, surface);
+        }
+        if (i === 0) continue;
+        const v = first + (i - 1) * 2;
+        // A tip has no width, and needs one triangle less.
+        if (below[0] > 0) this.index.push(v, v + 1, v + 2);
+        if (above[0] > 0) this.index.push(v + 2, v + 1, v + 3);
+      }
+      along += length;
+    });
     return this;
   }
 
@@ -158,6 +213,27 @@ export class ShapeBuilder {
     return this;
   }
 
+  /** A round patch with a ragged edge that lies on the ground, in world coordinates. */
+  patch(x: number, z: number, radius: number, height: (x: number, z: number) => number, color: Color, surface: Surface): this {
+    const RINGS = [0, 0.35, 0.7, 0.95, 1.08];
+    const around = 16;
+    const first = this.position.length / 3;
+    const up = new Vector3(0, 1, 0);
+    RINGS.forEach((ring, k) => {
+      for (let i = 0; i < around; i++) {
+        const a = (i / around) * Math.PI * 2;
+        const r = ring * radius * (0.86 + 0.28 * hash2(i, Math.round(x + z), 501));
+        const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+        const y = height(px, pz) + (k === RINGS.length - 1 ? -0.12 : 0.05);
+        this.vertex(new Vector3(px - this.origin.x, y - this.origin.y, pz - this.origin.z), up, color, px - x, pz - z, surface);
+        if (k === 0) continue;
+        const [b, c] = [first + (k - 1) * around, (i + 1) % around];
+        this.index.push(b + i, b + around + c, b + around + i, b + i, b + c, b + around + c);
+      }
+    });
+    return this;
+  }
+
   /** A finished shape in the local frame, with its own smooth normals. */
   mesh(points: readonly Vector3[], normals: readonly Vector3[], index: readonly number[], scale: number, color: Color, surface: Surface): this {
     const first = this.position.length / 3;
@@ -178,6 +254,10 @@ export class ShapeBuilder {
     this.color.push(color.r, color.g, color.b);
     this.uv.push(u, v);
     this.surface.push(surface);
+  }
+
+  get triangles(): number {
+    return this.index.length / 3;
   }
 
   get empty(): boolean {

@@ -222,7 +222,8 @@ it('plans the roadside the same every time, with nothing on the road, in the sea
   const plan = planRoadside(lap, ground);
   const again = shipped(lantern, 'lantern-head');
   expect(planRoadside(again, createGround(again))).toEqual(plan);
-  expect(plan.fences.length + plan.walls.length + plan.buildings.length).toBe(0);
+  expect(plan.fences.length + plan.walls.length).toBe(0);
+  expect(plan.buildings.map(({ kind }) => kind)).toEqual(['lighthouse']);
   expect(plan.rails.length).toBeGreaterThan(0);
   expect(plan.rocks.length).toBeGreaterThan(5);
   for (const rock of plan.rocks) {

@@ -5,6 +5,17 @@ What a rider would notice, newest first. The format follows
 
 ## Unreleased
 
+- Churches have a clock, bells, arched windows and a yard with a low wall, and come in three
+  kinds, one with an onion dome. No two barns are alike any more: timber framing, a hayloft, a
+  door left ajar, a shed at the side.
+- Farms have a track to the road, a garden with a picket fence, firewood, a trough, and a tractor
+  or a trailer in the yard.
+- Cows and sheep graze beside the road in the countryside, cows with bells in the mountains, and
+  emus in the outback.
+- The shadow of a kangaroo no longer shows through another one standing in front of it.
+- Something to arrive at in every landscape, on your own routes too: a village with a church and a
+  paved street in the countryside, a refuge with flags and a terrace near the top of a pass, a
+  roadhouse with an old fuel pump in the outback, and a lighthouse on the coast.
 - An app for Macs with Apple silicon: download it, drag it into Applications and open it, without
   a terminal. macOS warns about it the first time, as Apple hasn't checked it;
   [how to open it](https://github.com/capturetheventure/FreeWheel/blob/main/docs/INSTALL.md#the-mac-app).
